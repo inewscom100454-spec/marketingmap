@@ -10945,6 +10945,46 @@ code, pre {
   background: #ea580c !important;
 }
 
+/* Footer Business Registration Information Strip */
+.footer-biz-info {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #ececef;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #71717a;
+}
+
+.footer-biz-info strong {
+  color: #3f3f46;
+  font-weight: 700;
+  margin-right: 3px;
+}
+
+.footer-biz-info .biz-sep {
+  color: #d4d4d8;
+}
+
+@media (max-width: 720px) {
+  .footer-biz-info {
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 11.5px;
+    gap: 4px 8px;
+  }
+  .footer-biz-info .biz-sep {
+    display: none;
+  }
+  .footer-biz-info span:not(.biz-sep) {
+    margin-right: 8px;
+  }
+}
+
 @media (max-width: 720px) {
   .ppz-featured-card.design-b-featured {
     flex-direction: column !important;
