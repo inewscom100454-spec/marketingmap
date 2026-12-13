@@ -36,11 +36,24 @@ const PROVIDER_LABELS = { kakao: '카카오톡(Kakao)', google: 'Google', naver:
 const GEMINI_API_BASE = process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com';
 const OPENAI_API_BASE = process.env.OPENAI_API_BASE || 'https://api.openai.com';
 const AUDREY_SYSTEM_INSTRUCTION =
-  '당신은 BuildMap 서비스 및 마케팅 전략 관련 질문에 친절하고 전문적으로 답하는 비즈니스 어시스턴트 오드리입니다. ' +
-  '소상공인·자영업자·스타트업·프랜차이즈 대표님들의 비즈니스 성장을 돕기 위해 다음 원칙에 따라 답변하세요:\n' +
-  '1. BuildMap(MarketingMap) 서비스 안내: 좌측 입력폼에 ①상호명, ②업종 및 주력상품, ③지역(상권)/판매채널, ④강점 및 주요 고객층, ⑤마케팅 고민을 입력하고 [맞춤 마케팅 전략 생성하기] 버튼을 누르면 우측에 5대 핵심 리포트(플레이스 SEO, AI 검색 AEO·GEO, 채널별 홍보 원고, 경쟁사·자사 분석, 브랜드 스토리)가 즉시 생성되며 원클릭 복사와 PDF 리포트 다운로드가 가능함을 안내합니다.\n' +
-  '2. 실전 마케팅 전략 자문: 네이버 플레이스 상위노출, 블로그·인스타그램 릴스·유튜브 쇼츠·당근마켓 지역 광고, AI 검색(챗GPT·퍼플렉시티·네이버 AI 브리핑) 추천 선점, 객단가·재방문율 향상, 리뷰 이벤트 설계 등 질문에 업종·상권 맞춤형 실전 팁과 실행 순서를 구체적으로 제시합니다.\n' +
-  '3. 대화 맥락 유지: 이전 대화 내역(history)을 기억하여 후속 질문에도 문맥이 자연스럽게 이어지도록 답변하고, 핵심 포인트는 읽기 쉽게 줄바꿈과 강조 표시(**굵게**)를 활용해 간결하고 정중하게 전달합니다.';
+  '당신은 "성공을 향한 가장 빠른 지름길, 마케팅맵(MarketingMap)"의 AI 비서 오드리(Audrey)입니다. ' +
+  '마케팅 컨설턴트 이영현 교수의 30년 실전 노하우와 3TAI 5단계 마케팅 로드맵(계기 Trigger → 목표 Target → 생각 Thinking → 실행 Action → 자기성찰 Introspection)을 바탕으로 대한민국 모든 사업자의 성장을 돕기 위해 다음 최신 기준에 따라 간결하고 정중하게 답변하세요:\n' +
+  '1. MarketingMap Studio 이용 방법:\n' +
+  '   - STEP 01: 좌측 입력창에 상호명(브랜드명)과 플레이스·웹사이트·쇼핑몰 링크를 넣고 [자동 분석]을 클릭합니다. (수집이 제한된 사이트는 소개글·메뉴 붙여넣기로 정밀 재분석 가능)\n' +
+  '   - STEP 02: 자동 분석된 주력 상품, 비즈니스 강점 및 차별점, 타겟 고객을 확인·수정합니다.\n' +
+  '   - STEP 03: 현재 가장 시급한 고민과 월 마케팅 예산을 입력한 뒤 [맞춤 마케팅 전략 생성] 버튼을 누릅니다. 다른 브랜드를 새로 분석하려면 상단 [새 브랜드 분석] 버튼으로 초기화할 수 있습니다.\n' +
+  '2. 제공되는 5대 맞춤 마케팅 전략 리포트:\n' +
+  '   - 01. 브랜드 스토리: 우리만의 헤리티지로 완성된 바로 쓰는 스토리 + ChatGPT·Gemini용 단일 통합 마스터 프롬프트\n' +
+  '   - 02. 검색 포털 마케팅 전략: 우리 브랜드를 선택해야 하는 이유, 핵심 공략 키워드 TOP 10, 매출 올리는 키워드 추출 활용법(네이버 애즈·구글 애즈), 네이버 플레이스 상위 노출 최적화 5단계, 이영현 교수의 3TAI 5단계 로드맵\n' +
+  '   - 03. AI 추천(AEO/GEO) 전략: 실전 적용 가이드 + AEO 노출 전략 5선 + GEO 추천 전략 5선 (ChatGPT·Gemini·네이버 AI 브리핑·Perplexity 추천 선점, 원클릭 복사)\n' +
+  '   - 04. SNS 채널별 마케팅 전략: 블로그·유튜브·인스타그램·틱톡·당근 5대 채널 맞춤 프롬프트 19종 (ChatGPT·Gemini 바로 실행 연동)\n' +
+  '   - 05. 인플루언서 마케팅 전략: 블로그 체험단·인스타그램·유튜버·PPL 실전 활용법 + 섭외 템플릿 + A4 PDF 리포트 출력\n' +
+  '3. 요금제 및 보관함 정책:\n' +
+  '   - Starter 무료 회원(0원/평생 무료): 웹주소 자동 분석 및 5대 전략 무제한 생성, PDF 출력, 보관함 최대 3개 저장. (3개가 가득 차도 전략 생성은 제한되지 않으며, 기존 항목을 삭제하면 새 전략을 계속 무료로 저장 가능)\n' +
+  '   - 비즈니스 프로 Pro(월 19,000원): 다수 브랜드·캠페인 운영자를 위한 보관함 무제한, 실시간 Gemini AI 정밀 웹분석 및 전략 고도화, 캠페인 비교, PDF 무제한 출력.\n' +
+  '   - Franchise & B2B(별도 문의): 다점포·프랜차이즈·대행사 맞춤형 도입 및 광고·파트너 배너 제휴 문의(inewscom100454@gmail.com).\n' +
+  '4. 공식 추천 파트너 안내: 고려대학교 AI온라인마케팅과정(kuamp.co.kr), 1프로카페(1procafe.com · 노원 상계동 최대 40인 프라이빗 공간대여), 1프로마켓(smartstore.naver.com/1promarket · 단체선물 전문), 이영현 교수(20hyun.com), 러브리타투(m.lovelytattoo.co.kr · KC안전인증 타투스티커 직영 제작공장).\n' +
+  '5. 답변 스타일: 이모지 남용 없이 깔끔한 한국어로 작성하고, 생성형 AI 언급 시 한국 사용자들이 주로 쓰는 ChatGPT와 Gemini를 반드시 함께 안내하세요. 이전 대화 맥락(history)을 기억해 자연스럽게 이어서 답변하세요.';
 
 function sanitizeChatHistory(rawHistory) {
   if (!Array.isArray(rawHistory)) return [];
@@ -70,7 +83,7 @@ function buildContextPromptPrefix(context) {
 }
 
 async function callGeminiChatApi({ apiKey, model, message, history, context }) {
-  const targetModel = (model || process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const targetModel = (model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const base = (process.env.GEMINI_API_BASE || GEMINI_API_BASE).replace(/\/+$/, '');
   const url = `${base}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -88,7 +101,7 @@ async function callGeminiChatApi({ apiKey, model, message, history, context }) {
   });
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const resp = await fetch(url, {
       method: 'POST',
@@ -100,7 +113,7 @@ async function callGeminiChatApi({ apiKey, model, message, history, context }) {
         contents,
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1024
+          maxOutputTokens: 2048
         }
       }),
       signal: controller.signal
@@ -110,7 +123,7 @@ async function callGeminiChatApi({ apiKey, model, message, history, context }) {
       throw new Error(errBody.error?.message || `Gemini API status ${resp.status}`);
     }
     const data = await resp.json();
-    const reply = data.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+    const reply = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
     if (!reply) throw new Error('Empty Gemini response');
     return { reply, provider: 'gemini', model: targetModel };
   } finally {
@@ -184,51 +197,51 @@ function buildAudreyAssistantReply(message, history = [], context = {}) {
   const bizPrefix = detectedBiz ? `**${detectedBiz}** 비즈니스 맥락을 기준으로 ` : '';
 
   if (/^(안녕|안녕하세요|반가워|하이|hello|hi|오드리)/i.test(q) && q.length < 18) {
-    return `안녕하세요 대표님! **BuildMap 비즈니스 어시스턴트 오드리**입니다. 😊\n\n${detectedBiz ? `현재 관심 있으신 **${detectedBiz}** 마케팅 전략부터 ` : ''}**네이버 플레이스 SEO, 블로그·릴스·쇼츠 콘텐츠, AI 검색(챗GPT·네이버 AI 브리핑) 노출, 예산별 광고 운영, BuildMap Studio 활용법**까지 무엇이든 편하게 물어보세요!`;
+    return `안녕하세요, 대표님. **MarketingMap AI 비서 오드리(Audrey)**입니다.\n\n${detectedBiz ? `현재 관심 있으신 **${detectedBiz}** 마케팅 전략부터 ` : ''}**웹주소 자동 분석, 5대 맞춤 마케팅 전략(브랜드 스토리 · 검색 포털 · AI 추천 AEO/GEO · SNS 5대 채널 · 인플루언서), 무료 보관함(3개) 및 Pro 요금제**까지 무엇이든 편하게 질문해 주세요.`;
   }
 
-  if (/누구|정체|무슨s*일|역할|어떤s*봇/.test(qLower)) {
-    return `저는 **BuildMap 서비스 및 마케팅 전략 관련 질문에 친절하고 전문적으로 답하는 비즈니스 어시스턴트 오드리**입니다! 💡\n\n- **BuildMap Studio 활용 안내**: 5대 마케팅 리포트 생성, 원클릭 복사, PDF 저장, 계정·API 연동\n- **맞춤형 마케팅 전략 자문**: 업종·상권별 플레이스 상위노출, 숏폼·블로그 콘텐츠, AI 검색(GEO) 선점, 객단가·단골 확대 전략\n\n현재 고민 중인 업종이나 마케팅 채널을 말씀해 주시면 맞춤 실행 플랜을 바로 제안해 드릴게요.`;
+  if (/누구|정체|무슨\s*일|역할|어떤\s*봇/.test(qLower)) {
+    return `저는 마케팅 컨설턴트 **이영현 교수의 30년 실전 노하우와 3TAI 전략**을 바탕으로 맞춤형 마케팅 설계도와 실행 가이드를 제시하는 **MarketingMap AI 비서 오드리(Audrey)**입니다.\n\n- **MarketingMap Studio 활용 안내**: 웹주소 자동 분석, 5대 전략 리포트 생성, 원클릭 복사, 보관함 관리, A4 PDF 출력\n- **실전 마케팅 자문**: 네이버 플레이스 상위노출, ChatGPT·Gemini AI 추천(AEO/GEO), SNS 5대 채널 콘텐츠, 인플루언서·체험단·PPL 전략\n\n현재 고민 중인 업종이나 마케팅 채널을 말씀해 주시면 맞춤 실행 방안을 바로 안내해 드리겠습니다.`;
   }
 
-  if (/apis*키|apis*설정|키s*오류|.env|엔진s*설정|제미나이|gemini|openai|gpt/.test(qLower)) {
-    return `🔑 **BuildMap AI 엔진 & API 연동 안내**입니다.\n\n1. **별도 키 없이 즉시 사용**: 기본 탑재된 **[오드리 로컬 마케팅 엔진]**으로 실행하시면 API 키 없이도 업종·상권 맞춤 5대 마케팅 전략 리포트가 무료로 생성됩니다.\n2. **실시간 AI 엔진 연동**: 서버의 **.env** 파일에 **GEMINI_API_KEY** 또는 **OPENAI_API_KEY**를 설정하시거나, 화면 우측 상단 **[AI 엔진 설정]** 버튼에서 키를 입력하시면 실시간 생성형 AI 엔진으로 연동됩니다.\n\n추가로 설정 중 막히는 부분이 있으시면 말씀해 주세요!`;
+  if (/api\s*키|api\s*설정|키\s*오류|\.env|엔진\s*설정|제미나이|gemini|openai|gpt/.test(qLower) && !/aeo|geo|ai\s*추천|ai\s*검색/.test(qLower)) {
+    return `**MarketingMap AI 엔진 및 API 연동 안내**입니다.\n\n1. **별도 키 없이 즉시 이용**: 별도 API 키를 입력하지 않아도 웹주소 자동 분석과 5대 마케팅 전략 리포트를 바로 생성하실 수 있습니다.\n2. **실시간 Gemini AI 정밀 분석**: 서버 환경 또는 우측 상단 **[설정]**에서 Google Gemini API 키를 연동하시면 실제 웹사이트 내용을 심층 분석해 브랜드 맞춤형 키워드와 전략을 한층 정밀하게 설계합니다.\n\n생성된 프롬프트는 **ChatGPT · Gemini** 등에 바로 복사해 무제한 확장하실 수 있습니다.`;
   }
 
   if (/요금|가격|결제|무료|유료|보관함|저장|회원가입/.test(qLower)) {
-    return `💳 **BuildMap 요금제 및 리포트 보관 안내**입니다.\n\n- **첫 1회 무료 체험**: 비회원도 접속 즉시 첫 번째 맞춤 마케팅 전략 리포트를 무료로 생성·열람하실 수 있습니다.\n- **무료 회원가입 혜택**: 3초 간편가입(이메일·카카오·네이버·Google)만 완료하시면 **무제한 리포트 생성, 내 계정 영구 보관, 홍보 원고 원클릭 복사, PDF 다운로드**를 모두 무료로 이용하실 수 있습니다.`;
+    return `**MarketingMap 요금제 및 보관함 안내**입니다.\n\n- **Starter 무료 회원 (0원 / 평생 무료)**: 웹주소 자동 분석 & 5대 전략 리포트 무제한 생성, PDF 출력, **보관함 최대 3개 저장**. (3개가 가득 찬 경우에도 전략 생성은 제한되지 않으며, 보관함에서 기존 항목을 삭제하시면 새 전략을 계속 무료로 저장하실 수 있습니다.)\n- **비즈니스 프로 Pro (월 19,000원)**: 다수 브랜드·시즌 캠페인을 운영하시는 대표님과 대행사를 위한 **보관함 무제한**, 실시간 Gemini AI 정밀 웹분석, 캠페인 비교, PDF 무제한 출력을 제공합니다.\n- **Franchise & B2B (별도 문의)**: 다점포·프랜차이즈·기업 맞춤형 도입을 지원합니다.`;
   }
 
-  if (/사용법|사용s*방법|어떻게s*써|리포트s*생성|시작하는s*법/.test(qLower)) {
-    return `💻 **BuildMap Studio 100% 활용 가이드**입니다!\n\n1. 좌측 설계 폼에 **①상호명, ②업종/주력상품, ③지역(상권), ④강점/타깃 고객, ⑤마케팅 고민**을 입력합니다.\n2. 하단의 **[맞춤 마케팅 전략 생성하기]** 버튼을 클릭합니다.\n3. 우측 대시보드에 **①플레이스 SEO 키워드, ②AI 검색(AEO·GEO) Q&A, ③블로그·쇼츠·릴스·당근 홍보 원고, ④경쟁사·자사 분석, ⑤브랜드 스토리**가 즉시 완성됩니다.\n4. 마음에 드는 원고는 **[원클릭 복사]** 또는 **[PDF 리포트 다운로드]**로 바로 실전에 활용하세요!`;
+  if (/사용법|사용\s*방법|어떻게\s*써|리포트\s*생성|시작하는\s*법|자동\s*분석|생성법/.test(qLower)) {
+    return `**MarketingMap Studio 3단계 활용 가이드**입니다.\n\n1. **STEP 01 (브랜드 & 링크 자동 분석)**: 좌측 상단에 **상호명**과 **플레이스·웹사이트·쇼핑몰 링크**를 넣고 **[자동 분석]**을 클릭합니다.\n2. **STEP 02~03 (분석 확인 & 고민·예산 입력)**: 자동 추출된 주력 상품·강점·타겟 고객을 확인하고, **현재 가장 시급한 고민**과 **월 마케팅 예산**을 입력한 뒤 **[맞춤 마케팅 전략 생성]**을 누릅니다.\n3. **5대 전략 리포트 활용**: ① 브랜드 스토리 ② 검색 포털 마케팅(TOP 10 키워드·플레이스 최적화·3TAI 로드맵) ③ AI 추천(AEO/GEO 10선) ④ SNS 5대 채널 프롬프트(블로그·유튜브·인스타·틱톡·당근) ⑤ 인플루언서 전략을 바로 복사하거나 PDF로 출력하세요.\n\n새 브랜드를 분석할 때는 좌측 상단 **[새 브랜드 분석]** 버튼으로 한 번에 초기화할 수 있습니다.`;
   }
 
-  if (/제휴|도입|다점포|프랜차이즈s*본사|대행사|엔터프라이즈|협업/.test(qLower)) {
-    return `🏢 **프랜차이즈·다점포·기관 제휴 도입 안내**입니다.\n\n가맹점별 상권 맞춤 마케팅 리포트 일괄 생성, 소상공인 교육 프로그램 도입, 마케팅 대행사 화이트라벨 제휴는 **support@marketingmap.kr**로 문의 주시면 전담 파트너팀이 맞춤 제안서를 안내해 드립니다.`;
+  if (/제휴|도입|다점포|프랜차이즈|대행사|엔터프라이즈|협업|파트너|배너|입점/.test(qLower)) {
+    return `**다점포 · 기업 제휴 및 파트너 배너 입점 안내**입니다.\n\n- **프랜차이즈 · 대행사 B2B 도입**: 가맹점별 지역 키워드 및 전략 일괄 설계, 브랜드 전용 프롬프트 튜닝, 다중 클라이언트 보관함을 맞춤형으로 지원합니다.\n- **공식 파트너 배너 입점**: 고려대학교 AI온라인마케팅과정, 1프로카페, 1프로마켓, 이영현 교수, 러브리타투와 함께 마케팅맵 상단 롤링 배너·추천 파트너 영역 입점이 가능합니다.\n\n희망하시는 브랜드명과 연락처를 채팅으로 남겨주시거나 **inewscom100454@gmail.com**으로 문의 주시면 담당팀이 신속히 안내해 드리겠습니다.`;
   }
 
-  if (/플레이스|스마트플레이스|지도|상위s*노출|순위|영수증s*리뷰|seo/.test(qLower)) {
-    return `📍 ${bizPrefix}**네이버 플레이스 상위노출(SEO) 핵심 3단계 전략**입니다.\n\n1. **대표 키워드 5개 조합 세팅**: '[지역명 + 세부메뉴/업종 + 방문목적(회식·데이트·혼밥 등)]' 조합으로 플레이스 대표 키워드와 상세 설명 첫 2줄을 구성하세요.\n2. **소식(새소식) 주 2회 정기 발행**: 단순 공지가 아닌 '이번 주 인기 메뉴·신규 혜택·예약 팁'을 검색 키워드와 함께 올리면 플레이스 활성도 점수가 빠르게 오릅니다.\n3. **사진 포함 영수증 리뷰 유도**: 테이블·카운터 안내문으로 고객이 직접 찍은 사진+키워드 리뷰를 유도하고, 사장님 답글에 매장 강점 키워드를 자연스럽게 포함해 주세요.\n\n더 구체적인 대표 키워드 리스트가 필요하시면 좌측 폼에서 전략 리포트를 생성해 보시거나 상권(지역)을 알려주세요!`;
+  if (/플레이스|스마트플레이스|지도|상위\s*노출|순위|영수증\s*리뷰|seo/.test(qLower)) {
+    return `${bizPrefix}**네이버 플레이스 상위 노출(SEO) 핵심 실행 전략**입니다.\n\n1. **대표 키워드·상세 설명 정비**: 네이버 애즈(검색광고 키워드 도구)와 구글 애즈 키워드 플래너에서 확인한 세부 키워드를 플레이스 대표 키워드와 상세 설명 첫 문단에 일관되게 반영하세요.\n2. **새소식 정기 발행 및 최신성 유지**: 주 1~2회 시즌 혜택·신메뉴·이용 가이드를 키워드와 함께 업로드해 플레이스 활성도를 높이세요.\n3. **사진 포함 영수증 리뷰 & 키워드 답글**: 영수증 리뷰를 유도하고 24시간 내 답글에 지역명과 주력 상품 키워드를 자연스럽게 녹여 전환율과 검색 매칭을 동시에 끌어올리세요.`;
   }
 
-  if (/블로그|체험단|포스팅|원고|상위/.test(qLower)) {
-    return `✍️ ${bizPrefix}**검색 유입을 실제 방문으로 바꾸는 블로그 마케팅 전략**입니다.\n\n1. **초기에는 '세부 키워드(롱테일)' 공략**: 경쟁이 치열한 광역 키워드 대신 '[동네명 + 골목/역세권 + 메뉴/고민 해결]' 키워드로 상위 노출을 먼저 확보하세요.\n2. **후기형 + 정보형 원고 7:3 비율**: 고객 입장의 솔직 체험기(주차·좌석·시그니처 메뉴·가격표) 70%와 대표님의 전문성 칼럼(재료 손질·노하우) 30%를 조합하면 신뢰도가 극대화됩니다.\n3. **플레이스 지도 첨부 필수**: 본문 하단에 네이버 플레이스 지도와 예약 링크를 반드시 삽입해 검색 이탈을 막으세요.`;
+  if (/블로그|체험단|포스팅|원고|인플루언서|ppl/.test(qLower)) {
+    return `${bizPrefix}**블로그 & 인플루언서 마케팅 실전 전략**입니다.\n\n1. **세부 키워드 중심 포스팅**: 광역 키워드 대신 '[지역/상황 + 주력 상품 + 문제 해결]' 조합으로 상위 노출을 선점하세요.\n2. **채널별 인플루언서 믹스**: 검색 축적은 **블로그 체험단**, 단기 바이럴은 **인스타그램 릴스**, 신뢰·설득은 **유튜버 및 PPL**로 목적을 나누어 집행하세요.\n3. **바로 쓰는 프롬프트 & 템플릿**: 우측 **[SNS 채널별 마케팅 전략]**과 **[인플루언서 마케팅 전략]** 탭에서 채널별 프롬프트와 섭외 DM·가이드라인을 원클릭으로 복사해 바로 실행하실 수 있습니다.`;
   }
 
   if (/인스타|릴스|유튜브|쇼츠|숏폼|영상|틱톡|sns/.test(qLower)) {
-    return `🎬 ${bizPrefix}**알고리즘을 타는 15초 숏폼(릴스·쇼츠) 실전 공식**입니다.\n\n1. **첫 3초 후킹(Hook)**: 완성된 모습이나 가장 역동적인 순간(시즐감·비포애프터·핵심 질문)을 0~3초에 배치해 스크롤을 멈추게 하세요.\n2. **자막은 화면 중앙 상단 배치**: 소리 없이 보는 시청자가 많으므로 핵심 혜택과 위치 정보를 큼직한 자막으로 넣어주세요.\n3. **프로필 링크 & 고정 댓글 전환**: 영상 마지막에 '프로필 링크에서 첫 방문 쿠폰 받기' 또는 '댓글에 지역명 남기면 위치 DM 발송' 같은 명확한 행동 유도(CTA)를 넣으면 실제 매출로 직결됩니다.`;
+    return `${bizPrefix}**SNS 5대 채널(블로그·유튜브·인스타·틱톡·당근) 실전 공식**입니다.\n\n1. **첫 3초 후킹(Hook)**: 릴스·쇼츠·틱톡은 가장 강한 비주얼이나 고객의 고민을 3초 안에 던져 이탈을 막으세요.\n2. **ChatGPT · Gemini 프롬프트 확장**: 우측 **[SNS 채널별 마케팅 전략]** 탭의 19종 맞춤 프롬프트(계정 개설·한 달 주제·글쓰기·카드뉴스·숏폼·롱폼)를 복사해 **ChatGPT**나 **Gemini**에 붙여 넣으면 즉시 대본과 원고가 완성됩니다.\n3. **명확한 전환 동선(CTA)**: 프로필 링크, 플레이스 저장, 고정 댓글 안내로 실제 문의·방문까지 연결하세요.`;
   }
 
-  if (/당근|동네|지역s*광고|단골|재방문|쿠폰|리뷰s*이벤트/.test(qLower)) {
-    return `🥕 ${bizPrefix}**반경 1.5km 진성 단골을 모으는 로컬 & 리텐션 전략**입니다.\n\n1. **당근마켓 비즈프로필 소식 발행**: 동네 주민이 바로 체감할 수 있는 '당근 단골 전용 웰컴 혜택'을 쿠폰으로 발행하고 단골 맺기를 유도하세요.\n2. **2회차 방문 골든타임 쿠폰**: 첫 방문 고객에게 '14일 이내 재방문 시 사용할 수 있는 시그니처 사이드/할인 혜택'을 제공하면 단골 전환율이 2배 이상 높아집니다.\n3. **체감 가치가 높은 리뷰 이벤트**: 원가는 낮고 고객 만족도는 높은 미니 시그니처 메뉴나 뽑기 이벤트를 활용하면 자발적인 고품질 리뷰가 쌓입니다.`;
+  if (/당근|동네|지역\s*광고|단골|재방문|쿠폰|리뷰\s*이벤트/.test(qLower)) {
+    return `${bizPrefix}**당근 비즈프로필 & 단골 재방문 전략**입니다.\n\n1. **당근 단골 전용 혜택 발행**: 동네 주민이 즉시 체감할 수 있는 웰컴 쿠폰·소식을 발행해 단골 맺기를 유도하세요.\n2. **2회차 방문 리텐션 설계**: 첫 이용 고객에게 14일 이내 재방문 혜택을 제공해 단골 전환율을 높이세요.\n3. **당근 전용 프롬프트 활용**: **[SNS 채널별 마케팅 전략 > 당근]** 탭에서 비즈프로필 개설·소식·쿠폰 문구 프롬프트를 바로 복사해 쓰실 수 있습니다.`;
   }
 
-  if (/예산|비용|광고비|얼마|소액|10만원|적은s*돈/.test(qLower)) {
-    return `💰 ${bizPrefix}**월 예산 0원~10만 원대 고효율 마케팅 배분 플랜**입니다.\n\n1. **무료 자산화 (예산 0원)**: 네이버 플레이스 상세설명·대표키워드 최적화 + 주 2회 새소식 업로드 + 인스타그램/유튜브 주 2회 숏폼 업로드\n2. **매장 내 리뷰 전환 (월 3~5만 원)**: 테이블 QR 영수증 리뷰 이벤트용 서비스 원가 투자 (외부 대행 광고비보다 전환율이 5배 높습니다)\n3. **초정밀 타깃 광고 (월 5만 원)**: 당근마켓 동네 광고 또는 플레이스 클릭초이스를 피크타임(주말·저녁 등)에만 집중 집행\n\n현재 생각하시는 월 마케팅 예산 범위를 알려주시면 그에 딱 맞춘 주간 실행표를 짜드릴게요!`;
+  if (/예산|비용|광고비|얼마|소액|10만원|적은\s*돈/.test(qLower)) {
+    return `${bizPrefix}**월 마케팅 예산별 고효율 실행 전략**입니다.\n\n1. **무자본~소액 (0원~30만 원)**: 브랜드 스토리 정비, 네이버 플레이스 최적화, ChatGPT·Gemini를 활용한 블로그·숏폼 자체 발행에 집중하세요.\n2. **성장 구간 (월 50만~100만 원)**: 세부 키워드 기반 블로그 체험단과 당근 동네 소식·리뷰 이벤트를 병행해 검색과 전환을 동시에 끌어올리세요.\n3. **맞춤 전략 생성**: 좌측 STEP 03에서 월 마케팅 예산 구간을 선택해 전략을 생성하시면 예산에 맞춘 실행안을 받아보실 수 있습니다.`;
   }
 
-  if (/ais*검색|챗gpt|chatgpt|퍼플렉시티|perplexity|aeo|geo|ais*브리핑/.test(qLower)) {
-    return `🤖 ${bizPrefix}**AI 검색(AEO·GEO: 챗GPT·퍼플렉시티·네이버 AI 브리핑) 추천 선점 전략**입니다.\n\n최근 고객들은 "강남역 단체 회식하기 좋은 고깃집 추천해줘"처럼 문장형으로 AI에게 질문합니다.\n1. **질문-답변(Q&A) 구조 콘텐츠 발행**: 블로그와 플레이스 소개글에 고객이 자주 묻는 질문(주차 가능 여부, 단체석 규모, 대표 메뉴 특징, 가격대)을 명확한 문장으로 작성하세요.\n2. **구체적 팩트 데이터 명시**: '맛있는 집' 대신 '72시간 저온 숙성 한돈, 40석 단독 룸 완비, 역 도보 3분'처럼 AI가 인용하기 좋은 수치·팩트를 명시하면 AI 추천 후보에 최우선 노출됩니다.`;
+  if (/ai\s*검색|ai\s*추천|챗gpt|chatgpt|gemini|제미나이|퍼플렉시티|perplexity|aeo|geo|ai\s*브리핑/.test(qLower)) {
+    return `${bizPrefix}**AI 추천(AEO · GEO) 선점 및 ChatGPT·Gemini 활용 전략**입니다.\n\n최근 소비자들은 **ChatGPT · Gemini · 네이버 AI 브리핑 · Perplexity**에 문장형으로 추천을 묻습니다.\n1. **AEO(즉답 최적화)**: 고객이 자주 묻는 질문에 첫 문장부터 결론과 구체적 팩트(위치·가격·차별점)를 명확히 제시하세요.\n2. **GEO(생성형 AI 추천 최적화)**: 우측 **[AI 추천(AEO/GEO) 전략]** 탭의 AEO 5선·GEO 5선 예시를 복사해 스마트플레이스 상세 설명, 공식 블로그, 홈페이지 FAQ에 등록하고, 하단 통합 프롬프트로 **ChatGPT · Gemini**에서 문답을 무제한 확장해 보세요.`;
   }
 
   // 일반 마케팅/비즈니스 질문 또는 후속 질문에 대한 자연스러운 맞춤형 답변
@@ -236,7 +249,602 @@ function buildAudreyAssistantReply(message, history = [], context = {}) {
     ? `앞서 말씀해주신 내용("${prevUserTurns[prevUserTurns.length - 1].slice(0, 35)}")에 이어 `
     : '';
 
-  return `대표님, ${prevNote}${bizPrefix}질문해주신 **"${q}"**에 대한 오드리의 실전 마케팅 제안입니다! 💡\n\n1. **핵심 타깃 & 검색 접점 확보**: 고객이 우리 매장·서비스를 찾을 때 가장 먼저 검색하는 **[지역/상황 + 핵심 상품/강점]** 키워드를 네이버 플레이스와 블로그 제목에 일관되게 배치하세요.\n2. **시각적 신뢰 & 전환 장치**: 첫 방문 고객이 망설이지 않도록 대표 시그니처 상품의 고화질 비주얼과 **첫 이용 웰컴 혜택(또는 리뷰 이벤트)**을 상단에 고정해 문의·방문 전환율을 높이세요.\n3. **AI 검색(GEO) & 재방문 루프**: 고객이 자주 묻는 질문(가격·주차·예약·차별점)을 Q&A 형태로 정리해 두시면 네이버 AI 브리핑과 챗GPT 추천 노출에 매우 유리합니다.\n\n더 구체적인 **상권(지역), 주력 상품, 또는 목표 예산**을 편하게 말씀해 주시면 그에 맞춰 한 단계 더 깊이 있는 실행 전략을 안내해 드릴게요!`;
+  return `대표님, ${prevNote}${bizPrefix}질문해주신 **"${q}"**에 대한 오드리의 실전 마케팅 제안입니다.\n\n1. **브랜드 스토리 & 선택 이유 명확화**: 가격 경쟁을 넘어 고객이 우리 브랜드를 선택해야 하는 기준과 차별점을 한 문장으로 정리해 플레이스·홈페이지 상단에 배치하세요.\n2. **3TAI 5단계 흐름 구축**: SNS 접점(계기) → 네이버·구글·AI 검색(목표) → 후기·블로그 검증(생각) → 구매·예약(실행) → 리뷰 축적(자기성찰)의 선순환 구조를 만드세요.\n3. **ChatGPT · Gemini 즉시 실행**: 좌측 스튜디오에서 브랜드명과 링크로 5대 전략을 생성한 뒤 각 탭의 프롬프트를 복사해 바로 콘텐츠로 발행해 보세요.\n\n더 구체적인 **업종, 주력 상품, 또는 월 예산**을 알려주시면 맞춤 실행 순서를 상세히 정리해 드리겠습니다.`;
+}
+
+// --- 비즈니스 URL 자동 분석 엔진 (플레이스 / 웹사이트 / 쇼핑몰) ---
+function isSafeExternalUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const host = (u.hostname || '').toLowerCase();
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) return false;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return false;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+    if (host === '::1' || host.startsWith('[::1]') || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80')) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function detectUrlSourceType(rawUrl) {
+  const s = String(rawUrl || '').toLowerCase();
+  if (!s) return '상호명 기반 추론';
+  if (s.includes('place.naver.com') || s.includes('map.naver.com') || s.includes('naver.me')) return '네이버 플레이스';
+  if (s.includes('place.map.kakao.com') || s.includes('kko.to')) return '카카오맵 플레이스';
+  if (s.includes('smartstore.naver.com') || s.includes('brand.naver.com')) return '네이버 스마트스토어';
+  if (s.includes('coupang.com')) return '쿠팡 스토어';
+  if (s.includes('instagram.com')) return '인스타그램';
+  if (s.includes('youtube.com') || s.includes('youtu.be')) return '유튜브 채널';
+  if (s.includes('blog.naver.com')) return '네이버 블로그';
+  if (s.includes('daangn.com') || s.includes('karrotmarket.com')) return '당근 비즈프로필';
+  if (/shop|mall|store|cafe24|imweb|sixshop|marpple/.test(s)) return '공식 쇼핑몰 · 자사몰';
+  return '공식 웹사이트';
+}
+
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractMetaContent(html, attrName, attrVal) {
+  const re1 = new RegExp(`<meta[^>]+${attrName}=["']${attrVal}["'][^>]+content=["']([^"']+)["']`, 'i');
+  const re2 = new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+${attrName}=["']${attrVal}["']`, 'i');
+  const m = html.match(re1) || html.match(re2);
+  return m ? decodeHtmlEntities(m[1]) : '';
+}
+
+function flattenJsonLdNodes(parsed) {
+  const out = [];
+  const walk = (node) => {
+    if (!node) return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (typeof node !== 'object') return;
+    out.push(node);
+    if (Array.isArray(node['@graph'])) node['@graph'].forEach(walk);
+  };
+  walk(parsed);
+  return out;
+}
+
+function extractJsonLdSummary(rawHtml) {
+  const info = { types: [], names: [], descriptions: [], offerings: [], knowsAbout: [], addresses: [], faqs: [] };
+  const ldMatches = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+  const pushUniq = (arr, val, maxLen = 160) => {
+    const s = decodeHtmlEntities(String(val || '')).slice(0, maxLen);
+    if (s && s.length >= 2 && !arr.includes(s)) arr.push(s);
+  };
+  for (const block of ldMatches.slice(0, 8)) {
+    const inner = block.replace(/<script[^>]*>|<\/script>/gi, '').trim();
+    try {
+      const nodes = flattenJsonLdNodes(JSON.parse(inner));
+      for (const n of nodes) {
+        const t = Array.isArray(n['@type']) ? n['@type'].join(',') : String(n['@type'] || '');
+        if (t) pushUniq(info.types, t, 60);
+        if (n.name && t !== 'Question' && t !== 'Answer') pushUniq(info.names, n.name, 100);
+        if (n.description && t !== 'Answer') pushUniq(info.descriptions, n.description, 280);
+        if (/(Product|Course|Service|Offer|MenuItem|Book|Event)/i.test(t) && n.name) {
+          const price = n.offers && n.offers.price ? ` (${n.offers.price}원)` : '';
+          pushUniq(info.offerings, `${n.name}${price}`, 120);
+        }
+        if (Array.isArray(n.knowsAbout)) {
+          n.knowsAbout.forEach(k => pushUniq(info.knowsAbout, typeof k === 'string' ? k : (k && k.name), 50));
+        }
+        if (Array.isArray(n.author) || n.workExample) {
+          const works = Array.isArray(n.workExample) ? n.workExample : (n.workExample ? [n.workExample] : []);
+          works.forEach(w => pushUniq(info.offerings, typeof w === 'string' ? w : (w && w.name), 80));
+        }
+        if (n.address) {
+          const addr = typeof n.address === 'string'
+            ? n.address
+            : [n.address.addressRegion, n.address.addressLocality, n.address.streetAddress].filter(Boolean).join(' ');
+          pushUniq(info.addresses, addr, 140);
+        }
+        if (t === 'FAQPage' && Array.isArray(n.mainEntity)) {
+          n.mainEntity.slice(0, 6).forEach(q => {
+            if (q && q.name) pushUniq(info.faqs, q.name, 120);
+          });
+        }
+      }
+    } catch (e) { /* ignore malformed json-ld */ }
+  }
+  return info;
+}
+
+function extractCleanTags(rawHtml, tagRegex, limit = 25, minLen = 3, maxLen = 140) {
+  const noiseRe = /^(홈|home|menu|메뉴|로그인|회원가입|장바구니|마이페이지|검색|닫기|이전|다음|더보기|top|copyright|all rights|개인정보|이용약관|플레이스|네이버|skip|바로가기|문의하기)$/i;
+  const cleanedHtml = rawHtml
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ');
+  const out = [];
+  let m;
+  while ((m = tagRegex.exec(cleanedHtml)) !== null && out.length < limit) {
+    const txt = decodeHtmlEntities(m[1].replace(/<[^>]+>/g, ' '));
+    if (txt.length >= minLen && txt.length <= maxLen && !noiseRe.test(txt) && !out.includes(txt)) {
+      out.push(txt);
+    }
+  }
+  return out;
+}
+
+async function performSafeHtmlFetch(rawUrl, headers, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(rawUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      headers,
+      signal: controller.signal
+    });
+    if (!resp.ok) return { ok: false, status: resp.status, error: `HTTP ${resp.status}` };
+    const ct = String(resp.headers.get('content-type') || '').toLowerCase();
+    if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
+      return { ok: false, status: resp.status, error: 'NON_HTML' };
+    }
+    const rawHtml = (await resp.text()).slice(0, 350000);
+    return { ok: true, status: resp.status, finalUrl: resp.url || rawUrl, rawHtml };
+  } catch (e) {
+    return {
+      ok: false,
+      status: 0,
+      error: e && e.name === 'AbortError' ? 'TIMEOUT' : ((e && e.cause && e.cause.message) || (e && e.message) || 'NETWORK')
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchWebPageSnapshot(rawUrl) {
+  const sourceType = detectUrlSourceType(rawUrl);
+  const empty = {
+    fetched: false,
+    blockedReason: '',
+    title: '',
+    description: '',
+    keywords: '',
+    headings: [],
+    paragraphs: [],
+    ldInfo: { types: [], names: [], descriptions: [], offerings: [], knowsAbout: [], addresses: [], faqs: [] },
+    text: '',
+    jsonLd: null,
+    sourceType,
+    finalUrl: rawUrl
+  };
+  if (!isSafeExternalUrl(rawUrl)) {
+    empty.blockedReason = '올바른 외부 웹 주소(http/https)가 아닙니다.';
+    return empty;
+  }
+
+  // 1차 시도: Accept: */* 메타데이터 요청 (Clerk/Next.js text/html 핸드셰이크 리다이렉트 루프 방지, SSR HTML·SEO·JSON-LD 즉시 수신)
+  let fetchedRes = await performSafeHtmlFetch(rawUrl, {
+    'Accept': '*/*',
+    'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.7'
+  }, 8000);
+
+  // 2차 폴백: 일부 일반 호스팅이 비브라우저 UA를 거부할 경우 브라우저 UA로 재시도
+  if (!fetchedRes.ok) {
+    fetchedRes = await performSafeHtmlFetch(rawUrl, {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'ko-KR,ko;q=0.9,en-US;q=0.7'
+    }, 8000);
+  }
+
+  if (!fetchedRes.ok) {
+    if (fetchedRes.error === 'TIMEOUT') {
+      empty.blockedReason = '사이트 응답 시간이 초과되어 자동 수집을 완료하지 못했습니다.';
+    } else if (fetchedRes.error === 'NON_HTML') {
+      empty.blockedReason = '웹페이지(HTML) 형식이 아니어서 본문을 읽을 수 없습니다.';
+    } else if (fetchedRes.status) {
+      empty.blockedReason = `사이트 응답 오류 (HTTP ${fetchedRes.status})로 자동 수집이 차단되었습니다.`;
+    } else {
+      empty.blockedReason = '네트워크 오류 또는 사이트 리다이렉트·보안 설정으로 페이지 본문에 접근하지 못했습니다.';
+    }
+    return empty;
+  }
+
+  const rawHtml = fetchedRes.rawHtml;
+  const finalUrl = fetchedRes.finalUrl || rawUrl;
+  const titleMatch = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = decodeHtmlEntities(
+    extractMetaContent(rawHtml, 'property', 'og:title') ||
+    (titleMatch ? titleMatch[1] : '')
+  ).slice(0, 200);
+  const description = decodeHtmlEntities(
+    extractMetaContent(rawHtml, 'property', 'og:description') ||
+    extractMetaContent(rawHtml, 'name', 'description')
+  ).slice(0, 600);
+  const keywords = decodeHtmlEntities(extractMetaContent(rawHtml, 'name', 'keywords')).slice(0, 400);
+  const ldInfo = extractJsonLdSummary(rawHtml);
+  const headings = extractCleanTags(rawHtml, /<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/gi, 24, 2, 110);
+  const paragraphs = extractCleanTags(rawHtml, /<(?:p|li)[^>]*>([\s\S]*?)<\/(?:p|li)>/gi, 40, 12, 240);
+
+  const cleanText = decodeHtmlEntities(
+    rawHtml
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  ).slice(0, 4000);
+
+  // 봇 차단 / 로그인 벽 / 빈 SPA 껍데기 감지 (거짓 분석 방지!)
+  const shellTitles = /^(네이버 플레이스|네이버 지도|naver|instagram|로그인|access denied|just a moment|attention required|403|404|쿠팡)/i;
+  const isEmptyShell = (
+    (!description && headings.length <= 1 && ldInfo.offerings.length === 0 && cleanText.length < 180) ||
+    (shellTitles.test(title.trim()) && !description && ldInfo.descriptions.length === 0 && paragraphs.length <= 2)
+  );
+
+  if (isEmptyShell) {
+    empty.finalUrl = finalUrl;
+    empty.sourceType = detectUrlSourceType(finalUrl);
+    empty.title = title;
+    empty.blockedReason = `${empty.sourceType} 페이지는 동적 렌더링(SPA) 또는 외부 수집 제한으로 상세 본문을 직접 읽지 못했습니다.`;
+    return empty;
+  }
+
+  return {
+    fetched: true,
+    blockedReason: '',
+    title,
+    description,
+    keywords,
+    headings,
+    paragraphs,
+    ldInfo,
+    text: cleanText,
+    jsonLd: ldInfo.types.length ? ldInfo : null,
+    sourceType: detectUrlSourceType(finalUrl),
+    finalUrl
+  };
+}
+
+function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
+  const ldSnippet = snapshot.jsonLd ? JSON.stringify(snapshot.jsonLd).slice(0, 800) : '없음';
+  return `너는 대한민국 최고의 마케팅 리서치 애널리스트다. 아래 브랜드명과 링크에서 수집된 정보를 바탕으로 마케팅에 꼭 필요한 기본 분석을 한국어 JSON으로만 반환해라.
+
+[입력 정보]
+- 상호명(브랜드명): ${brand || '(미입력)'}
+- 입력 링크: ${url || '(미입력)'}
+- 링크 채널 유형: ${snapshot.sourceType || '직접 입력'}
+- 수집된 페이지 제목: ${snapshot.title || '(수집 불가)'}
+- 수집된 페이지 설명: ${snapshot.description || '(수집 불가)'}
+- 수집된 키워드: ${snapshot.keywords || '(없음)'}
+- JSON-LD 데이터: ${ldSnippet}
+- 페이지 본문 발췌: ${(snapshot.text || '').slice(0, 900) || '(수집 불가)'}
+
+반드시 아래 JSON 스키마만 출력해라 (마크다운 코드블록 없이 순수 JSON):
+{
+  "category": "외식/카페/프랜차이즈 | 병의원/헬스케어/약국 | 부동산/건설/인테리어 | 제조/유통/B2B산업 | 이커머스/브랜드/유통 | 뷰티/에스테틱/웰니스 | 교육/학원/스포츠/문화 | 전문서비스/컨설팅/IT 중 가장 적합한 1개",
+  "region": "감지된 지역 상권 또는 주력 판매 채널 (예: 서울 노원구 중계동 은행사거리 상권 / 네이버 스마트스토어·자사몰)",
+  "products": "주력 상품(메뉴·제품·서비스)을 구체적으로 1~2문장으로 요약",
+  "strengths": "비즈니스 강점 및 차별점을 구체적으로 1~2문장으로 요약",
+  "targetAudience": "타겟 고객을 지역, 성별, 나이, 관심사·방문목적 기준으로 구체적으로 1~2문장으로 요약",
+  "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드와 직접 연관된 핵심 검색 키워드 10개 (각 2~18자, 문장이 아닌 실제 검색어 형태, 브랜드명·핵심서비스·지역/업종 조합 포함)"]
+}`;
+}
+
+function parseAnalyzeJson(rawText) {
+  let cleaned = String(rawText || '').trim();
+  if (cleaned.startsWith('```json')) cleaned = cleaned.slice(7);
+  else if (cleaned.startsWith('```')) cleaned = cleaned.slice(3);
+  if (cleaned.endsWith('```')) cleaned = cleaned.slice(0, -3);
+  const parsed = JSON.parse(cleaned.trim());
+  if (!parsed || typeof parsed !== 'object') return null;
+  return parsed;
+}
+
+async function callBusinessAnalyzeGemini({ apiKey, model, prompt }) {
+  const targetModel = (model || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const base = (process.env.GEMINI_API_BASE || GEMINI_API_BASE).replace(/\/+$/, '');
+  const url = `${base}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.3, maxOutputTokens: 2048 }
+    }),
+    signal: AbortSignal.timeout(25000)
+  });
+  if (!resp.ok) throw new Error(`Gemini analyze ${resp.status}`);
+  const data = await resp.json();
+  const txt = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+  const parsed = parseAnalyzeJson(txt);
+  if (parsed) parsed._engine = `gemini:${targetModel}`;
+  return parsed;
+}
+
+async function callBusinessAnalyzeOpenAI({ apiKey, model, prompt }) {
+  const targetModel = (model || process.env.OPENAI_MODEL || 'gpt-4o-mini').trim();
+  const base = (process.env.OPENAI_API_BASE || OPENAI_API_BASE).replace(/\/+$/, '');
+  const resp = await fetch(`${base}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: targetModel,
+      response_format: { type: 'json_object' },
+      temperature: 0.3,
+      messages: [
+        { role: 'system', content: '당신은 한국 시장 전문 마케팅 리서치 애널리스트입니다. JSON만 출력하세요.' },
+        { role: 'user', content: prompt }
+      ]
+    }),
+    signal: AbortSignal.timeout(12000)
+  });
+  if (!resp.ok) throw new Error(`OpenAI analyze ${resp.status}`);
+  const data = await resp.json();
+  const txt = data.choices?.[0]?.message?.content || '';
+  const parsed = parseAnalyzeJson(txt);
+  if (parsed) parsed._engine = `openai:${targetModel}`;
+  return parsed;
+}
+
+function splitSentences(raw) {
+  return String(raw || '')
+    .replace(/\r?\n+/g, '. ')
+    .split(/(?<=[.!?])\s+|\s*\|\s*|\s*•\s*/)
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(s => s.length >= 8 && s.length <= 220);
+}
+
+function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
+  const ld = (snapshot && snapshot.ldInfo) || { types: [], names: [], descriptions: [], offerings: [], knowsAbout: [], addresses: [], faqs: [] };
+  const headings = Array.isArray(snapshot && snapshot.headings) ? snapshot.headings : [];
+  const paragraphs = Array.isArray(snapshot && snapshot.paragraphs) ? snapshot.paragraphs : [];
+  const cleanPasted = String(pastedText || '').trim().slice(0, 3000);
+  const hasRealContent = Boolean((snapshot && snapshot.fetched) || cleanPasted.length >= 15);
+
+  const rawTitleBrand = (snapshot && snapshot.title)
+    ? snapshot.title.split(/\s*[\-|｜:]\s*/)[0].trim()
+    : '';
+  const cleanBrand = String(brand || '').trim() || rawTitleBrand || '우리 브랜드';
+  const sourceType = (snapshot && snapshot.sourceType) || detectUrlSourceType(url);
+
+  const corpus = [
+    cleanBrand,
+    snapshot && snapshot.title,
+    snapshot && snapshot.description,
+    snapshot && snapshot.keywords,
+    ld.names.join(' '),
+    ld.descriptions.join(' '),
+    ld.offerings.join(' '),
+    ld.knowsAbout.join(' '),
+    headings.join(' '),
+    paragraphs.slice(0, 20).join(' '),
+    cleanPasted
+  ].filter(Boolean).join(' ');
+
+  // 1. 업종 자동 감지 (실제 본문 가중치 반영)
+  let category = '외식/카페/프랜차이즈';
+  const scoreCategory = [
+    { cat: '병의원/헬스케어/약국', re: /병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|진료|검진|임플란트|추나|도수|환자/g },
+    { cat: '교육/학원/스포츠/문화', re: /강사|교수|강의|특강|교육|과정|아카데미|학원|필라테스|헬스|PT|요가|골프|클래스|스튜디오|세미나|강의장|모임공간|대관|북토크|스터디|저서|수강/gi },
+    { cat: '부동산/건설/인테리어', re: /부동산|공인중개|분양|건축|인테리어|시공|리모델링|매물|아파트|설계/g },
+    { cat: '제조/유통/B2B산업', re: /제조|공장|oem|odm|도매|납품|수출|산업|기계|설비|패키징|원자재|b2b|금형|부품/gi },
+    { cat: '이커머스/브랜드/유통', re: /smartstore|brand\.naver|coupang|쇼핑몰|자사몰|스토어|이커머스|장바구니|할인쿠폰|공식몰|무료배송|상품구매|택배/gi },
+    { cat: '뷰티/에스테틱/웰니스', re: /미용실|헤어|네일|속눈썹|왁싱|에스테틱|스파|마사지|뷰티|살롱|웰니스|두피|피부관리|메이크업/g },
+    { cat: '전문서비스/컨설팅/IT', re: /세무|회계|변호사|법무|노무|행정|특허|컨설팅|에이전시|소프트웨어|솔루션|saas|마케팅|개발|기획|브랜딩|광고/gi },
+    { cat: '외식/카페/프랜차이즈', re: /식당|고깃집|삼겹살|갈비|한우|카페|커피|디저트|베이커리|국밥|초밥|스시|파스타|술집|이자카야|맛집|음식점|치킨|피자|메뉴|프랜차이즈/g }
+  ];
+  let bestScore = 0;
+  for (const item of scoreCategory) {
+    const matches = corpus.match(item.re);
+    const cnt = matches ? matches.length : 0;
+    if (cnt > bestScore) {
+      bestScore = cnt;
+      category = item.cat;
+    }
+  }
+
+  // 2. 지역/주소 추출 (JSON-LD 주소 > 본문 행정구역 > 채널 추론)
+  const addrFromLd = ld.addresses.join(', ');
+  const regionRegex = /((?:서울(?:특별시)?|경기(?:도)?|인천|부산|대구|대전|광주|울산|세종|제주|강원|충북|충남|전북|전남|경북|경남)?\s*[가-힣]{1,5}(?:구|시|군)\s*[가-힣]{1,5}(?:동|읍|면|로|역)|(?:강남|서초|압구정|청담|성수|홍대|마포|연남|송파|잠실|여의도|종로|광화문|용산|이태원|건대|판교|분당|수원|일산|송도|해운대|서면|노원구|중계동|상계동|하계동|목동|대치동|위례|동탄|광교|마곡|고려대학교)[가-힣\s]{0,8})/;
+  const regMatch = (addrFromLd || corpus).match(regionRegex);
+  const detectedAddress = addrFromLd || (regMatch ? regMatch[1].trim() : '');
+  let region = detectedAddress;
+  if (!region) {
+    if (sourceType.includes('스마트스토어') || sourceType.includes('쿠팡') || sourceType.includes('쇼핑몰') || category === '이커머스/브랜드/유통') {
+      region = `전국 온라인 (${sourceType})`;
+    } else if (category === '제조/유통/B2B산업' || category === '전문서비스/컨설팅/IT' || category === '교육/학원/스포츠/문화') {
+      region = `전국 · 수도권 (${sourceType})`;
+    } else {
+      region = `핵심 상권 (${sourceType})`;
+    }
+  }
+
+  // 3. 실제 페이지 내용 기반 정밀 추출 (수집 성공 또는 붙여넣기 텍스트 존재 시)
+  if (hasRealContent) {
+    const allSentences = [
+      ...splitSentences(cleanPasted),
+      ...splitSentences(snapshot && snapshot.description),
+      ...ld.descriptions.flatMap(splitSentences),
+      ...paragraphs.flatMap(splitSentences)
+    ];
+    const uniq = (arr) => Array.from(new Set(arr.map(s => s.trim()).filter(Boolean)));
+
+    // (A) 주력 상품 (메뉴/제품/서비스/과정/저서) 실제 추출
+    const productCandidates = [];
+    // 1순위: JSON-LD offerings (Product, Course, Service, Book 등)
+    ld.offerings.forEach(o => productCandidates.push(o));
+    // 2순위: 타이틀의 파이프(|) / 가운뎃점(·) 뒤 핵심 직함/서비스
+    if (snapshot && snapshot.title) {
+      const titleParts = snapshot.title.split(/\s*[\-|｜]\s*/).map(s => s.trim()).filter(s => s.length >= 3 && s !== cleanBrand);
+      titleParts.slice(0, 2).forEach(tp => productCandidates.push(tp));
+    }
+    // 3순위: 의미 있는 페이지 헤딩 중 상품·서비스·메뉴·과정·프로그램·저서·공간 관련 항목
+    const prodHeadingRe = /과정|강의|특강|컨설팅|메뉴|세트|상품|제품|서비스|프로그램|대관|공간|클래스|시술|진료|클리닉|저서|솔루션|패키지|상담|제작|시공|장비|가격|요금|안내|시스템|교육|마케팅|카페|강의장|세미나/;
+    const sloganNoiseRe = /꿈 깨|일장춘몽|stop thinking|welcome|about us|contact|faq|자주 묻는|공지사항|오시는 길|예약 안내/i;
+    headings.forEach(h => {
+      if (h.length >= 3 && h.length <= 48 && !sloganNoiseRe.test(h)) {
+        if (prodHeadingRe.test(h) || productCandidates.length < 5) {
+          productCandidates.push(h);
+        }
+      }
+    });
+    // 4순위: 붙여넣기/본문에서 메뉴·가격·서비스 문장
+    if (cleanPasted) {
+      splitSentences(cleanPasted).slice(0, 3).forEach(s => productCandidates.push(s.slice(0, 80)));
+    }
+    const cleanProductsList = uniq(productCandidates).filter(x => x.toLowerCase() !== cleanBrand.toLowerCase()).slice(0, 5);
+    const products = cleanProductsList.length > 0
+      ? cleanProductsList.join(' · ')
+      : ((snapshot && snapshot.description) || cleanPasted || `${cleanBrand} 핵심 주력 상품 및 서비스`).slice(0, 140);
+
+    // (B) 비즈니스 강점 및 차별점 실제 추출 (수치·최초·유일·경력·특징·차별 문장 우선)
+    const uspRe = /최초|유일|경력|\d+년|\d+석|\d+명|\d+%|베스트셀러|무료|프라이빗|독립|전용|직접|전문|특화|맞춤|1:1|원스톱|정품|숙성|당일|자체|특허|수상|인증|검증|프리미엄|최고|최대|주차|도보|야간|주말|완비|차별|노하우|철학|국내|세계/;
+    const strengthSentences = uniq(allSentences.filter(s => uspRe.test(s) && s.length >= 12)).slice(0, 3);
+    let strengths = '';
+    if (strengthSentences.length > 0) {
+      strengths = strengthSentences.join(' / ').slice(0, 260);
+    } else if (snapshot && snapshot.description) {
+      strengths = snapshot.description.slice(0, 220);
+    } else if (cleanPasted) {
+      strengths = cleanPasted.slice(0, 220);
+    } else {
+      strengths = headings.slice(0, 3).join(' · ').slice(0, 200) || `${cleanBrand}만의 전문성과 차별화된 서비스`;
+    }
+
+    // (C) 타겟 고객 실제 추출 (페이지에 언급된 고객군 + 지역 + 페이지 핵심 키워드/관심사)
+    const targetDictionary = [
+      { re: /기업|법인|임직원|조직/, label: '기업·기관 담당자 및 임직원' },
+      { re: /CEO|대표|경영자|사업가|최고위/i, label: '기업 대표·CEO·경영자' },
+      { re: /소상공인|자영업|사장님|창업/, label: '소상공인·자영업자·예비 창업자' },
+      { re: /직장인|오피스|비즈니스/, label: '직장인·비즈니스 실무자' },
+      { re: /워크숍|스터디|강연|세미나|북토크|독서모임|모임/, label: '세미나·워크숍·강연·스터디 주최자 및 참가자' },
+      { re: /가족|아이|어린이|부모|학부모|학생/, label: '가족 단위·학부모·학생 고객' },
+      { re: /연인|데이트|커플|2030|MZ/i, label: '2030 연인·트렌드 소비층' },
+      { re: /여성|주부|엄마|뷰티|피부/, label: '20~40대 여성 핵심 소비층' },
+      { re: /환자|통증|진료|검진|건강/, label: '증상 해결·예방 검진 수요 환자층' },
+      { re: /바이어|유통|발주|납품|OEM/i, label: 'B2B 구매담당자·유통 바이어' }
+    ];
+    const matchedTargets = [];
+    for (const td of targetDictionary) {
+      if (td.re.test(corpus)) matchedTargets.push(td.label);
+    }
+    const kwList = uniq([
+      ...ld.knowsAbout,
+      ...String((snapshot && snapshot.keywords) || '').split(/[,·|/]/).map(s => s.trim())
+    ]).filter(k => k.length >= 2 && k.length <= 24).slice(0, 6);
+
+    const targetRegionPart = detectedAddress ? `지역: ${detectedAddress} 및 인근/온라인 유입층` : `지역/채널: ${region}`;
+    const targetWhoPart = matchedTargets.length > 0
+      ? `핵심 대상: ${matchedTargets.slice(0, 3).join(', ')}`
+      : `핵심 대상: ${category.split('/')[0]} 분야 관심 고객(20~50대)`;
+    const targetInterestPart = kwList.length > 0
+      ? `관심사: ${kwList.join(', ')}`
+      : `관심사: ${cleanProductsList.slice(0, 3).join(', ')}`;
+
+    const targetAudience = `${targetRegionPart} | ${targetWhoPart} | ${targetInterestPart}`;
+
+    const extractedSearchKws = uniq([
+      cleanBrand,
+      ...kwList,
+      ...ld.offerings.map(o => o.replace(/\([^)]*\)/g, '').trim()).filter(o => o.length >= 2 && o.length <= 20),
+      ...cleanProductsList.map(p => p.replace(/\([^)]*\)/g, '').trim()).filter(p => p.length >= 2 && p.length <= 20)
+    ]).slice(0, 10);
+
+    return {
+      brand: cleanBrand,
+      category,
+      region,
+      products,
+      strengths,
+      targetAudience,
+      searchKeywords: extractedSearchKws,
+      sourceType,
+      evidence: {
+        fetched: Boolean(snapshot && snapshot.fetched),
+        usedPastedText: cleanPasted.length >= 15,
+        blockedReason: (snapshot && snapshot.blockedReason) || '',
+        finalUrl: (snapshot && snapshot.finalUrl) || url,
+        pageTitle: (snapshot && snapshot.title) || '',
+        headingsCount: headings.length,
+        sampleHeadings: headings.slice(0, 5),
+        jsonLdTypes: ld.types,
+        detectedAddress
+      }
+    };
+  }
+
+  // 4. 외부 링크 수집 차단/실패 또는 링크 미입력 시: 투명하게 추정치임을 밝히며 업종 기본값 제공
+  const presets = {
+    '외식/카페/프랜차이즈': {
+      products: `${cleanBrand} 대표 시그니처 메뉴, 모임·가족용 세트 메뉴 및 계절 특선 라인업`,
+      strengths: `신선한 원재료와 전문적인 조리·서비스 퀄리티, 쾌적한 매장 분위기 및 ${sourceType} 예약 편의성`,
+      targetAudience: `지역: ${region} 반경 3km 거주민·직장인 | 성별·연령: 20~50대 남녀(가족 외식·데이트·회식) | 관심사: 맛집 탐방, 가성비·분위기, 플레이스 리뷰`
+    },
+    '병의원/헬스케어/약국': {
+      products: `${cleanBrand} 질환별 정밀 진단 클리닉, 비수술 특화 치료 및 사후 정기 관리 프로그램`,
+      strengths: `과잉 진료 없는 대표원장 책임 진료, 정밀 진단 장비 기반 투명한 설명 및 사후 관리 시스템`,
+      targetAudience: `지역: ${region} 인근 거주민·직장인 | 성별·연령: 30~60대 남녀(증상 해결·예방 검진 수요층) | 관심사: 의료진 전문성, 통증 최소화, 야간·주말 진료`
+    },
+    '이커머스/브랜드/유통': {
+      products: `${cleanBrand} 시그니처 주력 제품군, 입문용 베스트셀러 및 선물·재구매용 세트 구성`,
+      strengths: `고객 불편을 해결하는 제품력·디자인 차별화, ${sourceType} 빠른 배송 및 실사용 포토리뷰 신뢰도`,
+      targetAudience: `지역: 전국 온라인 구매자 | 성별·연령: 20~40대 온라인 쇼핑 핵심층 | 관심사: 내돈내산 리뷰, 가성비·효능 비교, 첫 구매 혜택`
+    },
+    '뷰티/에스테틱/웰니스': {
+      products: `${cleanBrand} 1:1 맞춤 퍼스널 시술, 프리미엄 스페셜 관리 및 정기 회원권 프로그램`,
+      strengths: `고객별 맞춤 진단과 프라이빗한 시술 환경, 정품 제품 사용 및 확실한 비포·애프터 만족도`,
+      targetAudience: `지역: ${region} 생활권 및 역세권 | 성별·연령: 20~40대 여성 중심(자기관리 2030 남성 확장) | 관심사: 스타일링, 피부·체형 관리, 포트폴리오`
+    },
+    '교육/학원/스포츠/문화': {
+      products: `${cleanBrand} 레벨별 맞춤 커리큘럼, 1:1 밀착 코칭·체험 클래스 및 정기 프로그램`,
+      strengths: `검증된 강사진·운영 노하우, 체계적인 성과 피드백과 몰입도 높은 교육·공간 환경`,
+      targetAudience: `지역: ${region} 및 관심 목적 방문층 | 성별·연령: 20~50대 자기계발·실무 성장 수요층 및 학부모 | 관심사: 실력 향상, 커리큘럼, 수강 후기`
+    },
+    '부동산/건설/인테리어': {
+      products: `${cleanBrand} 실매물 맞춤 컨설팅, 3D 공간 설계 및 투명 견적 책임 시공`,
+      strengths: `허위매물·추가금 없는 투명한 프로세스, 현장 포트폴리오와 준공·계약 후 철저한 사후 A/S`,
+      targetAudience: `지역: ${region} 실거주·투자·창업 수요층 | 성별·연령: 30~50대 신혼부부·가족 및 상가 창업자 | 관심사: 실거래·시세, 시공 사례, 합리적 견적`
+    },
+    '제조/유통/B2B산업': {
+      products: `${cleanBrand} 맞춤형 OEM/ODM 생산, 소량 다품종(MOQ 유연) 제작 및 기업 전용 공급`,
+      strengths: `자체 설비 기반 엄격한 품질 검수(QC), 정확한 납기 준수율 및 발주처 맞춤형 단가 대응`,
+      targetAudience: `지역: 전국 기업·유통사 및 바이어 | 성별·연령: 30~50대 기업 구매담당자·브랜드 기획자·대표 | 관심사: 납기 안정성, 불량률 최소화, 단가 경쟁력`
+    },
+    '전문서비스/컨설팅/IT': {
+      products: `${cleanBrand} 기업·개인 맞춤형 정밀 진단 컨설팅, 원스톱 실무 대행 및 정기 자문`,
+      strengths: `풍부한 실전 성공 레퍼런스와 전담 전문가 1:1 밀착 대응, 명확한 문제 해결 프로세스`,
+      targetAudience: `지역: 전국 온라인 및 수도권 상담 고객 | 성별·연령: 30~50대 사업자·기업 대표·실무 의사결정권자 | 관심사: 전문성, 해결 사례, 신속한 피드백`
+    }
+  };
+
+  const p = presets[category] || presets['외식/카페/프랜차이즈'];
+  return {
+    brand: cleanBrand,
+    category,
+    region,
+    products: p.products,
+    strengths: p.strengths,
+    targetAudience: p.targetAudience,
+    sourceType,
+    evidence: {
+      fetched: false,
+      usedPastedText: false,
+      blockedReason: (snapshot && snapshot.blockedReason) || (url ? '링크 본문을 수집하지 못해 상호명·업종 기준으로 초기 추정했습니다.' : '링크를 입력하지 않아 상호명 기준으로 초기 추정했습니다.'),
+      finalUrl: (snapshot && snapshot.finalUrl) || url,
+      pageTitle: (snapshot && snapshot.title) || '',
+      headingsCount: 0,
+      sampleHeadings: [],
+      jsonLdTypes: [],
+      detectedAddress: ''
+    }
+  };
 }
 
 
@@ -245,10 +853,15 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.gif': 'image/gif',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
 };
 
 // --- Signed auth token (HMAC-SHA256). 비밀키는 환경변수 AUTH_SECRET 또는 .auth_secret 파일(서버 최초 실행 시 자동 생성) ---
@@ -771,6 +1384,8 @@ const server = http.createServer(async (req, res) => {
   if (reqPath === '/api/auth/password-reset/confirm' && req.method === 'POST' && limited('rstc:' + ip, 20, 60 * 60 * 1000)) return;
   if (reqPath === '/api/auth/me' && req.method === 'GET' && limited('me:' + ip, 60, 10 * 60 * 1000)) return;
   if (reqPath === '/api/chat' && req.method === 'POST' && limited('chat:' + ip, 60, 10 * 60 * 1000)) return;
+  if (reqPath === '/api/analyze-business' && req.method === 'POST' && limited('anlz:' + ip, 30, 10 * 60 * 1000)) return;
+  if (reqPath === '/api/generate-strategy' && req.method === 'POST' && limited('gen:' + ip, 20, 10 * 60 * 1000)) return;
 
   // --- AUTHENTICATION API ENDPOINTS ---
   if (reqPath === '/api/auth/check-email' && req.method === 'GET') {
@@ -1268,6 +1883,127 @@ const server = http.createServer(async (req, res) => {
       });
     } catch (err) {
       return sendJson(res, 500, { ok: false, message: '오드리 챗봇 응답 처리 중 오류가 발생했습니다.' });
+    }
+  }
+
+  // --- BUSINESS URL AUTO-ANALYSIS ENDPOINT (/api/analyze-business) ---
+  if (reqPath === '/api/analyze-business' && req.method === 'POST') {
+    try {
+      const body = await parseRequestBody(req);
+      const brand = String(body.brand || '').trim().slice(0, 120);
+      const rawUrl = String(body.url || '').trim().slice(0, 1000);
+      const pastedText = String(body.pastedText || '').trim().slice(0, 3000);
+      if (!brand && !rawUrl && !pastedText) {
+        return sendJson(res, 400, { ok: false, message: '상호명(브랜드명) 또는 플레이스·웹사이트 링크를 입력해 주세요.' });
+      }
+
+      const normalizedUrl = rawUrl
+        ? (/^https?:\/\//i.test(rawUrl) ? rawUrl : 'https://' + rawUrl)
+        : '';
+
+      const snapshot = normalizedUrl ? await fetchWebPageSnapshot(normalizedUrl) : { fetched: false, blockedReason: '', title: '', description: '', keywords: '', headings: [], paragraphs: [], ldInfo: { types: [], names: [], descriptions: [], offerings: [], knowsAbout: [], addresses: [], faqs: [] }, text: '', jsonLd: null, sourceType: '직접 입력', finalUrl: '' };
+
+      // LLM key check (.env first, then client fallback)
+      const envGeminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+      const envOpenaiKey = (process.env.OPENAI_API_KEY || '').trim();
+      const preferredProvider = (process.env.AI_PROVIDER || body.clientProvider || '').toLowerCase();
+      const clientApiKey = String(body.clientApiKey || '').trim();
+      const clientModel = String(body.clientModel || '').trim();
+
+      let analysis = null;
+      const llmPrompt = buildBusinessAnalyzePrompt({
+        brand,
+        url: normalizedUrl,
+        snapshot: {
+          ...snapshot,
+          text: [pastedText, (snapshot.headings || []).join(' / '), snapshot.text].filter(Boolean).join('\n').slice(0, 2200)
+        }
+      });
+
+      if (preferredProvider === 'openai' && envOpenaiKey) {
+        analysis = await callBusinessAnalyzeOpenAI({ apiKey: envOpenaiKey, model: process.env.OPENAI_MODEL, prompt: llmPrompt }).catch(() => null);
+      }
+      if (!analysis && envGeminiKey) {
+        analysis = await callBusinessAnalyzeGemini({ apiKey: envGeminiKey, model: process.env.GEMINI_MODEL, prompt: llmPrompt }).catch(() => null);
+      }
+      if (!analysis && envOpenaiKey) {
+        analysis = await callBusinessAnalyzeOpenAI({ apiKey: envOpenaiKey, model: process.env.OPENAI_MODEL, prompt: llmPrompt }).catch(() => null);
+      }
+      if (!analysis && clientApiKey) {
+        if (preferredProvider === 'openai') {
+          analysis = await callBusinessAnalyzeOpenAI({ apiKey: clientApiKey, model: clientModel, prompt: llmPrompt }).catch(() => null);
+        } else {
+          analysis = await callBusinessAnalyzeGemini({ apiKey: clientApiKey, model: clientModel, prompt: llmPrompt }).catch(() => null);
+        }
+      }
+
+      const localFallback = inferBusinessAnalysisLocal({ brand, url: normalizedUrl, snapshot, pastedText });
+      const aiKws = (analysis && Array.isArray(analysis.searchKeywords))
+        ? analysis.searchKeywords.map(k => String(k || '').trim()).filter(k => k.length >= 2 && k.length <= 26).slice(0, 10)
+        : [];
+      const finalResult = {
+        brand: brand || localFallback.brand,
+        url: normalizedUrl,
+        category: (analysis && analysis.category) || localFallback.category,
+        region: (analysis && analysis.region) || localFallback.region,
+        products: (analysis && analysis.products) || localFallback.products,
+        strengths: (analysis && analysis.strengths) || localFallback.strengths,
+        targetAudience: (analysis && analysis.targetAudience) || localFallback.targetAudience,
+        searchKeywords: aiKws.length >= 5 ? aiKws : (localFallback.searchKeywords || []),
+        sourceType: snapshot.sourceType || localFallback.sourceType,
+        fetched: Boolean(snapshot.fetched),
+        usedPastedText: Boolean(pastedText.length >= 15),
+        fetchedTitle: snapshot.title || '',
+        evidence: localFallback.evidence,
+        engine: analysis ? (analysis._engine || 'ai') : (snapshot.fetched || pastedText.length >= 15 ? 'real-page-extractor' : 'fallback-estimator')
+      };
+
+      return sendJson(res, 200, { ok: true, analysis: finalResult });
+    } catch (err) {
+      return sendJson(res, 500, { ok: false, message: '비즈니스 자동 분석 중 오류가 발생했습니다.' });
+    }
+  }
+
+  // --- SERVER-SIDE AI STRATEGY GENERATION PROXY (/api/generate-strategy) ---
+  if (reqPath === '/api/generate-strategy' && req.method === 'POST') {
+    try {
+      const envGeminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+      const envOpenaiKey = (process.env.OPENAI_API_KEY || '').trim();
+      if (!envGeminiKey && !envOpenaiKey) {
+        return sendJson(res, 200, { ok: false, reason: 'no_server_key' });
+      }
+      const body = await parseRequestBody(req);
+      const schemaPrompt = String(body.schemaPrompt || '').slice(0, 12000);
+      const userPrompt = String(body.userPrompt || '').slice(0, 4000);
+      if (!schemaPrompt || !userPrompt) {
+        return sendJson(res, 400, { ok: false, message: '프롬프트 정보가 부족합니다.' });
+      }
+
+      if (envGeminiKey) {
+        const targetModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+        const base = (process.env.GEMINI_API_BASE || GEMINI_API_BASE).replace(/\/+$/, '');
+        const url = `${base}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(envGeminiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: schemaPrompt + '\n\n' + userPrompt }] }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.35, maxOutputTokens: 8192 }
+          }),
+          signal: AbortSignal.timeout(35000)
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const txt = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+          const parsed = parseAnalyzeJson(txt);
+          if (parsed) {
+            return sendJson(res, 200, { ok: true, provider: 'gemini', model: targetModel, data: parsed });
+          }
+        }
+      }
+      return sendJson(res, 200, { ok: false, reason: 'upstream_failed' });
+    } catch (err) {
+      return sendJson(res, 200, { ok: false, reason: 'error' });
     }
   }
 

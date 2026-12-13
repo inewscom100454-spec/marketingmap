@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 92" fill="none">
+  <defs>
+    <linearGradient id="mm-sym-grad" x1="8" y1="68" x2="92" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5B3CF6"/>
+      <stop offset="48%" stop-color="#2975EC"/>
+      <stop offset="100%" stop-color="#14C0A3"/>
+    </linearGradient>
+    <mask id="mm-sym-mask">
+      <rect x="0" y="0" width="100" height="92" fill="white"/>
+      <circle cx="28.6" cy="30.9" r="3.4" fill="black"/>
+      <circle cx="50.4" cy="67.9" r="3.4" fill="black"/>
+      <circle cx="86.9" cy="74.4" r="3.4" fill="black"/>
+      <path d="M 76 41.2 C 74.7 41.2 65 28.2 65 20 A 11 11 0 1 1 87 20 C 87 28.2 77.3 41.2 76 41.2 Z" fill="black" stroke="black" stroke-width="5.2" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g mask="url(#mm-sym-mask)">
+    <polyline points="13.7,74.4 28.6,30.9 50.4,67.9 73.5,35.5 86.9,74.4" stroke="url(#mm-sym-grad)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="13.7" cy="74.4" r="7.7" fill="url(#mm-sym-grad)"/>
+    <circle cx="28.6" cy="30.9" r="7.6" fill="url(#mm-sym-grad)"/>
+    <circle cx="50.4" cy="67.9" r="7.6" fill="url(#mm-sym-grad)"/>
+    <circle cx="86.9" cy="74.4" r="7.6" fill="url(#mm-sym-grad)"/>
+  </g>
+  <path fill-rule="evenodd" fill="url(#mm-sym-grad)" d="M 76 41.2 C 74.7 41.2 65 28.2 65 20 A 11 11 0 1 1 87 20 C 87 28.2 77.3 41.2 76 41.2 Z M 76 15.1 A 4.9 4.9 0 1 0 76 24.9 A 4.9 4.9 0 1 0 76 15.1 Z"/>
+</svg>

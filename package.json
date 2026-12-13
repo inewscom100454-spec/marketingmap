@@ -1,0 +1,12 @@
+{
+  "name": "buildmap-homepage",
+  "version": "1.0.0",
+  "description": "Premium landing page and interactive spec-driven blueprint generator for BuildMap",
+  "main": "index.html",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}
