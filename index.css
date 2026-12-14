@@ -11175,9 +11175,145 @@ code, pre {
   word-break: keep-all;
 }
 
+/* Browser AI Agent Comparison Cards (Aside AI & Pickle) */
+.automation-tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.auto-tool-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 11px;
+  padding: 15px 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auto-tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auto-tool-head strong {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #111113;
+  letter-spacing: -0.02em;
+}
+
+.auto-tool-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff6b00;
+  background: #fff4ec;
+  border: 1px solid #ffd9bd;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.auto-tool-card p {
+  font-size: 13.2px;
+  line-height: 1.58;
+  color: #3f3f46;
+  margin: 0;
+  word-break: keep-all;
+}
+
+/* SNS Content Automation 3-Stage Pipeline (기획 -> 제작 -> 업로드) */
+.automation-sns-pipeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.auto-sns-stage {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auto-sns-stage-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f0f0f2;
+}
+
+.auto-sns-step-badge {
+  align-self: flex-start;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.auto-sns-stage-head strong {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #111113;
+  letter-spacing: -0.02em;
+}
+
+.auto-sns-points {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.auto-sns-points li {
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #3f3f46;
+  padding-left: 13px;
+  position: relative;
+  word-break: keep-all;
+}
+
+.auto-sns-points li::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 900;
+  color: #ff6b00;
+}
+
+.auto-sns-cmd {
+  margin-top: auto;
+  padding: 10px 12px;
+  background: #f8f8fa;
+  border-left: 3px solid #18181b;
+  border-radius: 7px;
+  font-size: 12.6px;
+  line-height: 1.56;
+  color: #27272a;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
 @media (max-width: 960px) {
   .automation-prep-grid,
-  .automation-rules-grid {
+  .automation-rules-grid,
+  .automation-tools-grid,
+  .automation-sns-pipeline {
     grid-template-columns: 1fr;
   }
   .automation-promises-grid {

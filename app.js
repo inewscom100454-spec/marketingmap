@@ -192,8 +192,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const influencerCardsContainer = document.getElementById('influencer-cards-container');
   const influencerFilterBar = document.getElementById('influencer-filter-bar');
 
+  const automationHeroTitle = document.getElementById('automation-hero-title');
+  const automationOverview = document.getElementById('automation-overview');
+  const automationBlogTitle = document.getElementById('automation-blog-title');
   const automationPrepGrid = document.getElementById('automation-prep-grid');
   const automationRulesGrid = document.getElementById('automation-rules-grid');
+  const automationSnsTitle = document.getElementById('automation-sns-title');
+  const automationSnsPipeline = document.getElementById('automation-sns-pipeline');
   const automationPromisesList = document.getElementById('automation-promises-list');
   const automationMasterPrompt = document.getElementById('automation-master-prompt');
 
@@ -2185,7 +2190,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     };
 
     // -------------------------------------------------------------------------
-    // TAB 6: AI 마케팅 자동화 구축 (이영현 교수 어사이드AI 실전 매뉴얼 기반 브랜드 맞춤 설계)
+    // TAB 6: AI 마케팅 자동화 구축 (어사이드AI · 피클 등 브라우저형 AI 기반 해당 브랜드 전용 자동화)
     // -------------------------------------------------------------------------
     const topKwList = goldenKeywords.slice(0, 10);
     const primaryKw = topKwList[0] || `${shortRegion} ${mainItem}`;
@@ -2193,35 +2198,38 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const thirdKw = topKwList[2] || `${cleanBrand} 추천`;
     const brandLinkDisplay = cleanUrl || '(공식 홈페이지·네이버 플레이스·상세페이지 URL 입력)';
 
+    const automationHeroTitleText = `${cleanBrand} 맞춤형 AI 마케팅 자동화 구축 설계도`;
+    const automationOverviewHtml = `<strong>"자동화는 AI가 만들지만, 그 과정은 창작자가 개입해야 한다."</strong><br>외부 API 연동 오류 없이 로그인된 브라우저에서 직접 실행하는 대표 브라우저형 AI 에이전트(<strong>어사이드AI · 피클(Pickle)</strong>)를 활용해, <strong>${escapeHtml(cleanBrand)}</strong>의 <strong>① 블로그 글쓰기 자동화</strong>부터 <strong>② SNS 콘텐츠 기획 · 제작 · 업로드 자동화</strong>까지 안전하게 구축하는 브랜드 전용 실행 설계도입니다.`;
+
     const automationPrepItems = [
       {
         num: '01',
-        title: '로그인된 브라우저 & 임시저장 원칙',
-        body: `어사이드AI는 대표님이 직접 네이버에 로그인한 브라우저에서 작업합니다. 외부 무단 API 대신 브라우저 작업 + '임시저장까지만 자동, 최종 발행은 대표님 확인 후 직접 실행' 원칙을 지키면 저품질·블라인드와 오정보 위험을 원천 차단할 수 있습니다.`,
-        example: `실행 명령 예시: "네이버 로그인 완료했어. '${cleanBrand}' 새 글 작성해서 임시저장까지만 해줘. 발행은 내가 확인 후 지시할게."`
+        title: '브라우저형 AI(어사이드AI · 피클) 실행 & 임시저장 원칙',
+        body: `PC 로컬 브라우저에서 직접 작동하는 어사이드AI나 클라우드 가상 브라우저로 실행하는 피클(Pickle)을 활용해 ${cleanBrand} 계정에 로그인한 상태로 작업합니다. '임시저장까지만 자동, 최종 발행은 대표님 확인 후 실행' 원칙을 지켜 저품질과 오정보를 원천 차단합니다.`,
+        example: `실행 명령 예시: "네이버 블로그 로그인 완료했어. '${cleanBrand}' 새 글 작성해서 임시저장까지만 해줘. 최종 발행은 내가 확인 후 지시할게."`
       },
       {
         num: '02',
         title: `창작자 소제목 뼈대 (${cleanBrand} 맞춤 예시)`,
-        body: `누구나 AI로 뽑는 천편일률적인 글은 네이버 노출이 어렵습니다. 글 주제 한 줄과 소제목 뼈대를 창작자가 직접 던져주면 AI가 완전히 새로운 차별화 콘텐츠로 확장합니다.`,
-        example: `주제: ${primaryKw}, 직접 경험해 본 ${cleanBrand} 선택 기준\n소제목 뼈대: ① 왜 ${cleanTarget.slice(0, 26)} 고객들이 고민할까? ② ${mainItem} 핵심 차별점(${coreStrength}) ③ 실제 이용·방문 전 꼭 확인할 팩트 ④ 자주 묻는 질문(FAQ)`
+        body: `AI에게 모든 내용을 맡기면 천편일률적인 글이 되어 검색 노출이 어렵습니다. 대표님이 글 주제 한 줄과 소제목 뼈대를 던져주면 브라우저형 AI가 ${cleanBrand}만의 차별화된 글로 완성합니다.`,
+        example: `주제: ${primaryKw}, 직접 비교해 본 ${cleanBrand} 선택 기준\n소제목 뼈대: ① ${cleanTarget.slice(0, 26)} 고객들이 가장 고민하는 이유 ② ${mainItem} 핵심 차별점(${coreStrength}) ③ 이용·방문 전 꼭 확인할 팩트 ④ 자주 묻는 질문(FAQ)`
       },
       {
         num: '03',
-        title: '확실한 사실(Fact) & 상세페이지 링크 제공',
-        body: `날짜·장소·인물·제품 스펙 같은 확실한 사실과 공식 링크(${brandLinkDisplay})를 함께 전달하세요. AI가 링크 속 실제 내용을 읽고 분석해 거짓 없는 팩트 기반으로 글을 구성합니다.`,
-        example: `전달 링크: ${brandLinkDisplay}\n핵심 팩트: ${cleanIdea} / 강점: ${cleanStrength}\n금지 사항: 확인되지 않은 가격·효능·개인정보(이름·전화번호·주소) 임의 작성 금지`
+        title: '확실한 사실(Fact) & 공식 링크 전달',
+        body: `날짜·가격·위치·메뉴/스펙 등 정확한 사실과 ${cleanBrand} 공식 링크(${brandLinkDisplay})를 함께 전달합니다. AI가 링크 본문을 직접 읽고 분석해 거짓 없는 팩트 기반으로 원고를 구성합니다.`,
+        example: `전달 링크: ${brandLinkDisplay}\n핵심 팩트: ${cleanIdea} / 차별점: ${cleanStrength}\n금지 사항: 확인되지 않은 가격·효능·개인정보(이름·전화번호·주소) 임의 생성 금지`
       },
       {
         num: '04',
         title: '사진 투입 3가지 방법 & AI 일러스트 규칙',
-        body: `① 휴대폰 사진은 네이버 블로그 앱 임시저장에 찍은 순서대로 넣고 제목·짧은 사실 메모 후 "최신 저장글 편집해줘" 지시 ② PC 사진은 파일명 앞에 01, 02 번호를 붙여 폴더 경로 전달 ③ 사진이 없으면 글자·로고 없는 AI 일러스트 생성 후 반드시 "AI 활용 설정"을 켭니다.`,
-        example: `PC 명령 예시: "D:\\사진\\${cleanBrand.replace(/\s+/g, '')} 폴더의 01~06 순서대로 사진 올리고, 사진 내용을 보고 글 써줘. 개인정보가 보이면 미리 가려줘."`
+        body: `① 모바일 사진: 네이버 블로그 앱 임시저장에 찍은 순서대로 넣고 제목·핵심 메모 후 "최신 저장글 편집해줘" 지시 ② PC 사진: 파일명 앞에 01, 02 번호를 붙여 폴더 경로 전달 ③ 사진 부족 시: 글자·로고 없는 AI 일러스트 생성 후 반드시 "AI 활용 설정"을 켭니다.`,
+        example: `PC 명령 예시: "D:\\사진\\${cleanBrand.replace(/\s+/g, '')} 폴더의 01~06 순서대로 사진 올리고, 사진 내용을 보고 '${cleanBrand}' 블로그 글 작성 후 임시저장해줘."`
       }
     ];
 
     const automationDesignRules = [
-      '<strong>정렬 &amp; 서체</strong>: 제목과 본문 전체 가운데 정렬 · 통일된 브랜드 서체(예: 마루부리) 적용',
+      '<strong>정렬 &amp; 서체</strong>: 제목과 본문 전체 가운데 정렬 · 브랜드 통일 서체(예: 마루부리) 적용',
       '<strong>서체 크기 규칙</strong>: 제목 32p · 서브 타이틀 21p · 소제목(볼드) 19p · 본문 16p · 사진 설명 11p',
       '<strong>사진 배치 원칙</strong>: 사진 크기는 모두 문서 너비 · 사진과 글 사이 빈 줄 3개 · 사진 2장 이상 연속 배치 금지(사진이 많으면 한 칸에 2~3장 병합)',
       '<strong>모바일 18자 줄바꿈</strong>: 모바일 가독성에 맞춰 한 줄은 한글 18자 안팎으로 끊고, 임시저장 전 모바일 줄바꿈을 반드시 점검',
@@ -2229,22 +2237,55 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     ];
 
     const automationKeywordSteps = [
-      `<strong>1단계 · 네이버 검색광고 키워드 도구 조회</strong>: '${primaryKw}', '${secondaryKw}', '${thirdKw}' 등 후보 키워드를 한 줄에 하나씩 넣어 PC/모바일 월간 검색수와 경쟁정도를 데이터로 확인합니다.`,
-      `<strong>2단계 · 내 블로그 지수 확인 (블로랭크 등 참고)</strong>: 지수는 참고용 추정치로 보되, 지수가 낮으면 경쟁이 약한 세부 키워드('${secondaryKw}' 등)부터 공략하고 최적화 등급이 올라가면 핵심 키워드에 도전합니다.`,
+      `<strong>1단계 · 네이버 검색광고 키워드 도구 조회</strong>: '${primaryKw}', '${secondaryKw}', '${thirdKw}' 등 ${cleanBrand} 후보 키워드를 한 줄에 하나씩 넣어 PC/모바일 월간 검색수와 경쟁정도를 데이터로 확인합니다.`,
+      `<strong>2단계 · 내 블로그 지수 확인 (블로랭크 등 참고)</strong>: 지수는 참고용 추정치로 보되, 초반에는 경쟁이 약한 세부 키워드('${secondaryKw}' 등)부터 공략하고 블로그 지수가 올라가면 핵심 키워드에 도전합니다.`,
       `<strong>3단계 · 통합검색 상위 5~10개 글 분석 &amp; 경험 차별화</strong>: 네이버 블로그 탭 상위 글의 제목 키워드 위치·글자 수·사진 수·소제목·FAQ를 분석한 뒤, 같은 말을 되풀이하지 않고 '${cleanBrand}'만의 실제 현장 경험과 수치로 차별화합니다.`,
-      `<strong>멀티채널 일괄 확장 &amp; 업무일지</strong>: 블로그 핵심 글 1편을 기준으로 인스타그램·유튜브(숏폼/롱폼)·틱톡·클립까지 자동 파생 제작하고, 매일 저녁 7시 카카오톡 업무일지로 완료 현황을 보고받도록 루틴을 고정합니다.`
+      `<strong>발행 후 누적 학습</strong>: 새로운 공지·신메뉴·수정 요청이 생길 때마다 어사이드AI·피클 지침에 규칙을 추가해 '${cleanBrand}' 전용 자동화 정확도를 계속 높입니다.`
+    ];
+
+    const automationSnsPipeline = [
+      {
+        step: 'STEP 01 · 기획 자동화',
+        title: `${cleanBrand} 월간·주간 SNS 콘텐츠 기획`,
+        points: [
+          `타겟(${cleanTarget.slice(0, 28)})과 고민(${cleanConcern})을 반영해 주간 주제 캘린더·후킹 제목·해시태그 세트를 자동 생성`,
+          `핵심 키워드('${primaryKw}', '${secondaryKw}') 기반으로 채널별 역할 분리 (인스타: 비주얼·저장 / 유튜브·틱톡·클립: 숏폼 유입 / 당근: 지역 전환)`,
+          `ChatGPT · Gemini 또는 어사이드AI·피클에 주력 상품(${mainItem})과 시즌 이벤트를 입력해 1개월치 기획표를 10분 내 완성`
+        ],
+        command: `기획 명령 예시: "${cleanBrand}(${mainItem}) 이번 주 SNS 콘텐츠 5건을 기획해줘. 인스타 카드뉴스 2건, 릴스·쇼츠·클립 겸용 숏폼 2건, 당근 소식 1건으로 후킹 제목과 핵심 메시지를 표로 정리해줘."`
+      },
+      {
+        step: 'STEP 02 · 제작 자동화',
+        title: '블로그 1편 → SNS 멀티포맷 원소스 제작',
+        points: [
+          `작성된 ${cleanBrand} 블로그 핵심 글 1편과 사진·영상 소스를 기준으로 채널별 원고·대본을 한 번에 파생(One Source Multi Use)`,
+          `인스타그램 카드뉴스(표지~CTA 6~8장 문구) · 릴스/유튜브 쇼츠/틱톡/네이버 클립 30~45초 대본(첫 3초 후킹 포함) · 유튜브 롱폼 목차 자동 생성`,
+          `생성된 대본과 카피를 Vrew(AI 자동 자막·쇼츠 편집) 및 미리캔버스(카드뉴스·썸네일 템플릿)에 연동해 제작 시간을 1/5로 단축`
+        ],
+        command: `제작 명령 예시: "방금 임시저장한 '${cleanBrand}' 블로그 글을 기반으로 ① 인스타 카드뉴스 6장 텍스트, ② 35초 릴스·쇼츠·틱톡 대본(자막+화면지시), ③ 채널별 캡션과 해시태그 15개를 한 번에 작성해줘."`
+      },
+      {
+        step: 'STEP 03 · 업로드 & 검수 자동화',
+        title: '어사이드AI · 피클 브라우저 자동 세팅 & 예약',
+        points: [
+          `로그인된 SNS 관리 화면(메타 비즈니스 스위트·유튜브 스튜디오·틱톡·네이버 클립·당근)에 어사이드AI 또는 피클(Pickle)이 직접 접속`,
+          `준비된 이미지·영상 파일(01, 02 순서) 업로드, 제목·캡션·해시태그·고정댓글·위치 태그 입력 후 '임시저장' 또는 '예약 발행' 상태로 세팅`,
+          `대표님이 모바일·PC에서 1분 검수 후 최종 발행하고, 일일 업로드·임시저장 현황 요약 리포트(예: 저녁 7시)로 누락 없이 관리`
+        ],
+        command: `업로드 명령 예시: "폴더의 '${cleanBrand}' 카드뉴스와 숏폼 영상을 메타 비즈니스 스위트와 유튜브 스튜디오에 업로드하고, 캡션·해시태그까지 채워서 임시저장(예약 대기) 상태로 저장해줘. 완료되면 요약 보고해줘."`
+      }
     ];
 
     const automationPromises = [
-      { num: '약속 01', title: '사실을 지어내지 않는다', desc: '제공한 팩트·사진·공식 링크에 없는 내용은 절대 창작하지 않습니다.' },
-      { num: '약속 02', title: '모르는 내용은 비워 두고 물어본다', desc: '불확실한 가격·일정·스펙은 추측하지 않고 먼저 확인을 요청합니다.' },
-      { num: '약속 03', title: '임시저장까지만 하고 발행은 지시 시에만', desc: '모든 글은 임시저장까지만 완료하고 대표님 검수 후 발행합니다.' },
+      { num: '약속 01', title: '사실을 지어내지 않는다', desc: `${cleanBrand} 공식 링크·팩트·사진에 없는 정보는 절대 창작하지 않습니다.` },
+      { num: '약속 02', title: '모르는 내용은 비워 두고 물어본다', desc: '불확실한 가격·일정·스펙은 추측하지 않고 대표님께 먼저 확인을 요청합니다.' },
+      { num: '약속 03', title: '임시저장·예약까지만, 발행은 지시 시에만', desc: '블로그와 SNS 모두 임시저장·예약 대기까지만 처리하고 확인 후 발행합니다.' },
       { num: '약속 04', title: '개인정보는 가리거나 빼 둔다', desc: '이름·주소·전화번호 등 민감한 정보는 사전 마스킹 및 제외합니다.' },
-      { num: '약속 05', title: '기존 글을 보고 완전히 새 글로 쓴다', desc: '중복 문서·저품질을 막고 새 이슈 발생 시 지침을 지속 학습합니다.' }
+      { num: '약속 05', title: '기존 글을 보고 완전히 새 콘텐츠로 작성', desc: '중복 문서·저품질을 막고 새 이슈 발생 시 지침에 규칙을 지속 학습합니다.' }
     ];
 
-    const automationMasterPromptText = `[${cleanBrand} 전용 어사이드AI(Aside AI) 마케팅 자동화 마스터 지침서]
-※ 아래 지침을 어사이드AI / ChatGPT 프로젝트 / Gemini Gem에 그대로 저장해 학습시키세요.
+    const automationMasterPromptText = `[${cleanBrand} 전용 AI 마케팅 자동화 마스터 지침서]
+※ 아래 지침을 어사이드AI(Aside AI) · 피클(Pickle) · ChatGPT(프로젝트) · Gemini(Gem)에 저장해 학습시키세요.
 
 ■ 1. 브랜드 기본 프로필 (사실 기준)
 - 상호명(브랜드명): ${cleanBrand}
@@ -2256,32 +2297,31 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 - 현재 핵심 고민 & 월 예산: ${cleanConcern} / ${cleanBudget}
 - 핵심 공략 키워드 TOP 10: ${topKwList.join(', ')}
 
-■ 2. 콘텐츠 생산 및 작업 규칙
-1) 글의 주제와 소제목 뼈대는 창작자(대표님)가 제공하며, 그 의도를 충분히 반영해 기존 상위 글과 겹치지 않는 '새로운 글'로 작성한다.
-2) 링크가 함께 주어지면 반드시 링크 속 실제 내용을 읽고 분석해 사실 기반으로 반영한다.
+■ 2. ${cleanBrand} 블로그 글쓰기 자동화 규칙 (어사이드AI · 피클)
+1) 창작자 개입: 글의 주제와 소제목 뼈대는 대표님이 제공하며, 그 의도를 살려 기존 상위 글과 겹치지 않는 새로운 글로 작성한다.
+2) 링크 분석: 공식 링크가 주어지면 반드시 실제 내용을 읽고 분석해 사실 기반으로 반영한다.
 3) 사진 처리 규칙:
-   - 블로그 임시저장 글에 사진이 있으면 순서를 바꾸지 않고 사진 내용을 파악해 글을 입힌다.
+   - 모바일 블로그 임시저장 글에 사진이 있으면 순서를 유지한 채 사진 내용을 파악해 본문을 입힌다.
    - PC 폴더 경로가 주어지면 01, 02 파일명 번호 순서대로 업로드하고 사진 내용을 보고 본문을 작성한다.
-   - 사진이 부족하면 글자와 로고가 없는 깔끔한 AI 일러스트/실사로 채우고, 반드시 "AI 활용 설정"을 켠다.
-4) 키워드 배치: 선정된 메인 키워드를 제목 맨 앞, 맨 위 키워드 줄, 본문 요약, 하단 태그에 자연스럽게 배치하고 SEO + AEO/GEO(자주 묻는 질문 FAQ 포함) 구조로 작성한다.
+   - 사진이 부족하면 글자·로고 없는 깔끔한 AI 일러스트/이미지로 채우고 반드시 "AI 활용 설정"을 켠다.
+4) 키워드 & 구조: 네이버 검색광고 검색수·블로그 지수·상위 5~10개 글 분석을 바탕으로 선정된 메인 키워드를 제목 맨 앞, 맨 위 키워드 줄, 요약, 하단 태그에 배치하고 SEO + AEO/GEO(자주 묻는 질문 FAQ 포함) 구조로 작성한다.
+5) 고정 디자인 & 모바일 가독성 (모든 글 동일 적용):
+   - 정렬: 제목과 본문 전체 가운데 정렬 / 서체: 마루부리
+   - 크기: 제목 32p / 서브 타이틀 21p / 소제목 볼드 19p / 본문 16p / 사진 설명 11p
+   - 사진: 모두 문서 너비, 사진과 글 사이 빈 줄 3개, 사진 2장 이상 연속 배치 금지(많으면 한 칸에 2~3장 병합)
+   - 모바일 줄바꿈: 한 줄은 한글 18자 안팎으로 끊고, 임시저장 전 모바일 줄바꿈을 반드시 점검한다.
 
-■ 3. 고정 디자인 & 모바일 가독성 규칙 (모든 글 동일 적용)
-- 정렬: 제목과 본문 전체 가운데 정렬
-- 서체: 마루부리 (제목 32p / 서브 타이틀 21p / 소제목 볼드 19p / 본문 16p / 사진 설명 11p)
-- 사진: 모두 문서 너비, 사진과 글 사이 빈 줄 3개, 사진 2장 이상 연속 배치 금지(많으면 한 칸에 2~3장 병합)
-- 모바일 줄바꿈: 한 줄은 한글 18자 안팎으로 끊고, 저장 전 모바일 화면 줄바꿈을 반드시 점검한다.
+■ 3. ${cleanBrand} SNS 콘텐츠 기획 · 제작 · 업로드 자동화 규칙
+1) [기획] ${cleanBrand} 주력 상품(${mainItem})·타겟·핵심 키워드를 바탕으로 주간/월간 채널별(인스타그램·유튜브 쇼츠/롱폼·틱톡·네이버 클립·당근) 콘텐츠 캘린더와 후킹 제목을 기획한다.
+2) [제작] 완성된 블로그 원고 1편과 사진·영상 소스를 기준으로 ① 인스타 카드뉴스(6~8장 문구), ② 30~45초 숏폼 대본(릴스·쇼츠·틱톡·클립 공용, 첫 3초 후킹+자막+화면지시), ③ 유튜브 롱폼 구성안, ④ 채널별 캡션·해시태그를 일괄 생성한다. (Vrew·미리캔버스 편집용 텍스트 포맷 포함)
+3) [업로드] 어사이드AI(PC 브라우저) 또는 피클(클라우드 브라우저)로 로그인된 SNS 관리 화면(메타 비즈니스 스위트·유튜브 스튜디오·틱톡·네이버 클립 등)에 접속해 미디어·캡션·해시태그를 세팅하고 반드시 '임시저장' 또는 '예약 대기' 상태로 저장한 뒤 완료 요약 리포트를 보고한다.
 
-■ 4. 반드시 지키는 5가지 약속 (절대 원칙)
+■ 4. 반드시 지키는 5가지 안전 약속 (절대 원칙)
 1) 사실을 지어내지 않는다.
-2) 모르는 내용은 비워 두고 대표님에게 먼저 물어본다.
-3) 모든 작업은 '임시저장'까지만 하고, 최종 발행은 대표님의 명시적 지시가 있을 때만 한다.
+2) 모르는 내용은 비워 두고 대표님께 먼저 물어본다.
+3) 블로그·SNS 모든 작업은 '임시저장/예약 대기'까지만 하고, 최종 발행은 대표님의 명시적 지시가 있을 때만 실행한다.
 4) 이름, 주소, 전화번호 등 개인정보는 가리거나 제외한다.
-5) 같은 주제를 다룰 때는 기존 발행 글을 확인해 중복되지 않는 완전히 새로운 글로 작성한다.
-6) 작업 중 새로운 규칙이나 수정 이슈가 생기면 이 지침에 즉시 추가 저장해 다음 작업부터 자동 반영한다.
-
-■ 5. 멀티채널 확장 & 일일 보고
-- 완성된 블로그 글 1편을 기준으로 인스타그램(카드뉴스·릴스), 유튜브(쇼츠·롱폼), 틱톡, 네이버 클립용 파생 콘텐츠를 이어서 제작한다.
-- 매일 저녁 7시 오늘 완료한 콘텐츠 제작·임시저장 현황을 업무일지로 요약 보고한다.`;
+5) 기존 발행 콘텐츠를 확인해 중복되지 않는 완전히 새로운 콘텐츠로 제작하며, 운영 중 새 이슈가 생기면 이 지침에 즉시 추가 학습한다.`;
 
     return {
       brand_story: {
@@ -2306,9 +2346,14 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         channels: influencerChannels
       },
       ai_automation: {
+        hero_title: automationHeroTitleText,
+        overview_html: automationOverviewHtml,
+        blog_title: `01. ${cleanBrand} 블로그 글쓰기 자동화 (준비물 · 사진 · 디자인 · 키워드)`,
+        sns_title: `02. ${cleanBrand} SNS 콘텐츠 기획 · 제작 · 업로드 자동화`,
         prep_items: automationPrepItems,
         design_rules: automationDesignRules,
         keyword_steps: automationKeywordSteps,
+        sns_pipeline: automationSnsPipeline,
         promises: automationPromises,
         master_prompt: automationMasterPromptText
       }
@@ -2798,10 +2843,24 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     }
 
     // -------------------------------------------------------------------------
-    // TAB 6: AI 마케팅 자동화 구축 (어사이드AI 실전 매뉴얼 기반)
+    // TAB 6: AI 마케팅 자동화 구축 (어사이드AI · 피클 기반 브랜드 전용 자동화)
     // -------------------------------------------------------------------------
-    const autoData = data.ai_automation || getLocalBlueprint(brand, category, idea, region, target, extra.concern || '', extra).ai_automation;
+    const autoData = (data.ai_automation && Array.isArray(data.ai_automation.sns_pipeline))
+      ? data.ai_automation
+      : getLocalBlueprint(brand, category, idea, region, target, extra.concern || '', extra).ai_automation;
     if (autoData) {
+      if (automationHeroTitle && autoData.hero_title) {
+        automationHeroTitle.textContent = autoData.hero_title;
+      }
+      if (automationOverview && autoData.overview_html) {
+        automationOverview.innerHTML = autoData.overview_html;
+      }
+      if (automationBlogTitle && autoData.blog_title) {
+        automationBlogTitle.textContent = autoData.blog_title;
+      }
+      if (automationSnsTitle && autoData.sns_title) {
+        automationSnsTitle.textContent = autoData.sns_title;
+      }
       if (automationPrepGrid && Array.isArray(autoData.prep_items)) {
         automationPrepGrid.innerHTML = autoData.prep_items.map((item) => `
           <div class="auto-prep-card">
@@ -2819,14 +2878,28 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         const kwLis = (autoData.keyword_steps || []).map((k) => `<li>${k}</li>`).join('');
         automationRulesGrid.innerHTML = `
           <div class="auto-rule-card">
-            <h5>모든 글에 동일 적용하는 고정 디자인 규칙</h5>
+            <h5>블로그 고정 디자인 &amp; 모바일 가독성 규칙</h5>
             <ul class="auto-rule-list">${designLis}</ul>
           </div>
           <div class="auto-rule-card">
-            <h5>감이 아닌 데이터 기반 3단계 키워드 선정 &amp; 멀티채널 확장</h5>
+            <h5>데이터 기반 3단계 키워드 선정 &amp; 누적 학습</h5>
             <ul class="auto-rule-list">${kwLis}</ul>
           </div>
         `;
+      }
+      if (automationSnsPipeline && Array.isArray(autoData.sns_pipeline)) {
+        automationSnsPipeline.innerHTML = autoData.sns_pipeline.map((stage) => `
+          <div class="auto-sns-stage">
+            <div class="auto-sns-stage-head">
+              <span class="auto-sns-step-badge">${escapeHtml(stage.step)}</span>
+              <strong>${escapeHtml(stage.title)}</strong>
+            </div>
+            <ul class="auto-sns-points">
+              ${(stage.points || []).map((pt) => `<li>${escapeHtml(pt)}</li>`).join('')}
+            </ul>
+            ${stage.command ? `<div class="auto-sns-cmd">${escapeHtml(stage.command)}</div>` : ''}
+          </div>
+        `).join('');
       }
       if (automationPromisesList && Array.isArray(autoData.promises)) {
         automationPromisesList.innerHTML = autoData.promises.map((pr) => `
