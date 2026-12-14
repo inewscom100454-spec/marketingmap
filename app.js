@@ -218,6 +218,18 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeInfluencerFilter = 'all';
   let lastAnalyzedKey = '';
   let analyzedSearchKeywords = [];
+  let analyzedReviewInsights = '';
+
+  function getApiBaseUrl() {
+    try {
+      const configured = (typeof window !== 'undefined' && window.MARKETINGMAP_API_BASE)
+        || localStorage.getItem('mm_api_base')
+        || '';
+      return String(configured || '').trim().replace(/\/+$/, '');
+    } catch (e) {
+      return '';
+    }
+  }
 
   // --- New Brand Analysis (Studio Reset) ---
   function resetStudioForNewBrand() {
@@ -245,6 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
     activeInfluencerFilter = 'all';
     lastAnalyzedKey = '';
     analyzedSearchKeywords = [];
+    analyzedReviewInsights = '';
 
     if (autoAnalysisPanel) autoAnalysisPanel.classList.remove('analyzed');
     if (autoAnalysisStatus) {
@@ -449,9 +462,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function inferClientBusinessAnalysis(brand, rawUrl) {
+  function inferClientBusinessAnalysis(brand, rawUrl, rawPastedText = '') {
     const cleanBrand = stripHtmlTags(brand) || '우리 브랜드';
     const urlStr = String(rawUrl || '').trim();
+    const cleanPasted = String(rawPastedText || '').trim().slice(0, 5000);
+    const hasPasted = cleanPasted.length >= 12;
     const lowerUrl = urlStr.toLowerCase();
     let sourceType = '상호명 기반 추론';
     if (lowerUrl.includes('place.naver.com') || lowerUrl.includes('map.naver.com') || lowerUrl.includes('naver.me')) sourceType = '네이버 플레이스';
@@ -464,33 +479,157 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (/shop|mall|store|cafe24|imweb|sixshop/.test(lowerUrl)) sourceType = '공식 쇼핑몰 · 자사몰';
     else if (urlStr) sourceType = '공식 웹사이트';
 
-    const combined = `${cleanBrand} ${urlStr}`;
+    const combined = `${cleanBrand} ${urlStr} ${cleanPasted}`;
+
+    // 1. 업종 정밀 분류 (마사지/발관리/힐링테라피와 뷰티/에스테틱 엄격 분리!)
+    const scoreCategory = [
+      { cat: '마사지/발관리/힐링테라피', re: /마사지|풋샵|발관리|족욕|아로마|스웨디시|타이마사지|스포츠마사지|경락|지압|림프|후면관리|하체순환|하체집중|바디관리|건식|피로회복|힐링테라피|관리사|테라피|수기관리|체형관리/g },
+      { cat: '병의원/헬스케어/약국', re: /병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|진료|검진|임플란트|추나|도수|환자/g },
+      { cat: '교육/학원/스포츠/문화', re: /강사|교수|강의|특강|교육|과정|아카데미|학원|필라테스|헬스|PT|요가|골프|클래스|스튜디오|세미나|강의장|모임공간|대관|북토크|스터디|저서|수강/gi },
+      { cat: '부동산/건설/인테리어', re: /부동산|공인중개|분양|건축|인테리어|시공|리모델링|매물|아파트|설계/g },
+      { cat: '제조/유통/B2B산업', re: /제조|공장|oem|odm|도매|납품|수출|산업|기계|설비|패키징|원자재|b2b|금형|부품/gi },
+      { cat: '이커머스/브랜드/유통', re: /smartstore|brand\.naver|coupang|쇼핑몰|자사몰|스토어|이커머스|장바구니|할인쿠폰|공식몰|무료배송|상품구매|택배/gi },
+      { cat: '뷰티/에스테틱/웰니스', re: /미용실|헤어샵|헤어살롱|네일|속눈썹|왁싱|에스테틱|뷰티샵|두피|피부관리|메이크업|퍼스널컬러|염색|파마/g },
+      { cat: '전문서비스/컨설팅/IT', re: /세무|회계|변호사|법무|노무|행정|특허|컨설팅|에이전시|소프트웨어|솔루션|saas|마케팅|개발|기획|브랜딩|광고/gi },
+      { cat: '외식/카페/프랜차이즈', re: /식당|고깃집|삼겹살|갈비|한우|카페|커피|디저트|베이커리|국밥|초밥|스시|파스타|술집|이자카야|맛집|음식점|치킨|피자|프랜차이즈/g }
+    ];
     let category = '외식/카페/프랜차이즈';
-    if (/병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|진료|검진|임플란트|추나|도수/.test(combined)) {
-      category = '병의원/헬스케어/약국';
-    } else if (/부동산|공인중개|분양|건축|인테리어|시공|리모델링|매물|설계/.test(combined)) {
-      category = '부동산/건설/인테리어';
-    } else if (/제조|공장|oem|odm|도매|납품|수출|산업|기계|설비|패키징|원자재|b2b/i.test(combined)) {
-      category = '제조/유통/B2B산업';
-    } else if (/smartstore|brand\.naver|coupang|쇼핑몰|자사몰|스토어|이커머스|쇼핑|공식몰|마켓/i.test(combined)) {
-      category = '이커머스/브랜드/유통';
-    } else if (/미용실|헤어|네일|속눈썹|왁싱|에스테틱|스파|마사지|뷰티|살롱|웰니스|두피|피부관리|메이크업/.test(combined)) {
-      category = '뷰티/에스테틱/웰니스';
-    } else if (/필라테스|헬스|pt|요가|골프|학원|교습소|공방|클래스|교육|레슨|스튜디오|아카데미|강의|강사|세미나|강의장|모임공간/i.test(combined)) {
-      category = '교육/학원/스포츠/문화';
-    } else if (/세무|회계|변호사|법무|노무|행정|특허|컨설팅|에이전시|소프트웨어|솔루션|saas|마케팅|it|개발/i.test(combined)) {
-      category = '전문서비스/컨설팅/IT';
+    let bestScore = 0;
+    for (const item of scoreCategory) {
+      const m = combined.match(item.re);
+      const cnt = m ? m.length : 0;
+      if (cnt > bestScore) {
+        bestScore = cnt;
+        category = item.cat;
+      }
     }
 
-    const regionMatch = combined.match(/((?:서울|경기|인천|부산|대구|대전|광주|울산|세종|제주)?\s*[가-힣]{1,5}(?:구|시|군)\s*[가-힣]{1,5}(?:동|역)|(?:강남|서초|압구정|청담|성수|홍대|마포|연남|송파|잠실|여의도|종로|광화문|용산|이태원|건대|판교|분당|수원|일산|송도|해운대|서면|노원|중계동|상계동|하계동|목동|대치동|위례|동탄|광교|마곡))/);
-    let region = regionMatch ? regionMatch[1].trim() : '';
+    // 2. 지역 · 역세권 정밀 추출
+    const regionMatch = combined.match(/((?:서울(?:특별시)?|경기(?:도)?|인천|부산|대구|대전|광주|울산|세종|제주)?\s*[가-힣]{1,5}(?:구|시|군)\s*[가-힣0-9\-]{1,10}(?:동|로|역|점)?|(?:신용산|용산|강남|서초|압구정|청담|성수|홍대|마포|연남|송파|잠실|여의도|종로|광화문|이태원|건대|판교|분당|수원|일산|송도|해운대|서면|노원|중계동|상계동|하계동|목동|대치동|위례|동탄|광교|마곡|수지|죽전)[가-힣]{0,4}(?:역|구|동|점)?)/);
+    let region = regionMatch ? regionMatch[1].replace(/점$/, '').trim() : '';
     if (!region) {
       region = (category === '이커머스/브랜드/유통' || sourceType.includes('스마트스토어') || sourceType.includes('쇼핑몰'))
         ? `전국 온라인 (${sourceType})`
         : `핵심 생활권 · 배후 상권 (${sourceType})`;
     }
 
+    // 3. 붙여넣기 텍스트(기업소개 · 메뉴/제품 · 방문자/블로그 리뷰) 정밀 분석!
+    if (hasPasted) {
+      const rawLines = cleanPasted.split(/\r?\n+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 4);
+      const sentences = cleanPasted
+        .replace(/\r?\n+/g, '. ')
+        .split(/(?<=[.!?])\s+|\s*\|\s*|\s*•\s*/)
+        .map(s => s.replace(/\s+/g, ' ').trim())
+        .filter(s => s.length >= 8 && s.length <= 220);
+      const uniq = (arr) => Array.from(new Set(arr.filter(Boolean)));
+
+      // (A) 메뉴/코스/상품 추출 (가격·시간·케어·관리·메뉴·코스·제품 라인 우선 — 홍보 문구 제외)
+      const menuLineRe = /(\d{2,3}\s*분|\d{1,3},\d{3}\s*원|회원가|일반가|케어|코스|패키지|세트|프로그램|메뉴|제품|서비스|과정|강의|클리닉|시공|제작|(?:발|하체|후면|바디|전신|아로마|스포츠|건식)관리)/;
+      const menuCandidates = uniq(
+        rawLines
+          .filter(l => menuLineRe.test(l) && l.length <= 70 && !/^[(※]/.test(l) && !/[!！]$/.test(l) && !/관리사들|단골이\s*많은/.test(l))
+          .map(l => l.replace(/^[\-•·*\d.)\s]+/, '').trim())
+      ).slice(0, 6);
+
+      const products = menuCandidates.length >= 2
+        ? menuCandidates.join(' · ')
+        : (sentences.filter(s => menuLineRe.test(s)).slice(0, 2).join(' / ') || cleanPasted.slice(0, 150));
+
+      // (B) 강점·차별점 추출
+      const uspRe = /우수|최고|실력|단골|프라이빗|족욕|주차|무료|회원가|충전식|역세권|가깝|건전|피로\s*회복|힐링|친절|시원|개운|재방문|최초|유일|경력|\d+년|전문|맞춤|1:1|정품|직접|특허|인증|쾌적|깔끔|완비/;
+      const strengthLines = uniq(sentences.filter(s => uspRe.test(s))).slice(0, 3);
+      const strengths = strengthLines.length > 0
+        ? strengthLines.join(' / ').slice(0, 280)
+        : cleanPasted.slice(0, 220);
+
+      // (C) 타겟 고객 추출
+      const targetDict = [
+        { re: /직장인|야근|업무|회식|오피스|서있는/, label: '인근 직장인·야근/장시간 업무 피로층' },
+        { re: /연인|데이트|커플|2인|같이/, label: '연인·커플 힐링 데이트 고객' },
+        { re: /가족|부모|효도|아이|학부모/, label: '가족 단위·건강 힐링 고객' },
+        { re: /목|어깨|허리|하체|다리|발|피로|스트레스|뭉친/, label: '목·어깨·하체 피로 및 스트레스 해소 수요층' },
+        { re: /기업|법인|임직원|CEO|대표|사업자/i, label: '기업 대표·임직원 및 사업자' },
+        { re: /여성|주부|엄마|2030|MZ/i, label: '20~40대 핵심 소비층' },
+        { re: /단골|재방문|회원/, label: '정기 관리·충전식 회원 단골층' }
+      ];
+      const matchedTargets = targetDict.filter(t => t.re.test(combined)).map(t => t.label);
+      const targetAudience = `지역: ${region} 생활권 및 방문객 | 핵심 대상: ${(matchedTargets.length ? matchedTargets.slice(0, 3).join(', ') : `${category.split('/')[0]} 실수요 고객(20~50대)`)} | 방문 목적: 실제 소개·리뷰 기반 핵심 니즈 해결`;
+
+      // (D) 리뷰/후기 인사이트 추출
+      const praiseChecks = [
+        { re: /친절|상냥|배려|꼼꼼/, label: '친절하고 꼼꼼한 응대' },
+        { re: /시원|개운|피로\s*회복|가벼워|잘\s*해주|실력/, label: '실력파 관리·피로회복 체감' },
+        { re: /프라이빗|깨끗|쾌적|깔끔|분위기/, label: '프라이빗하고 쾌적한 공간' },
+        { re: /단골|재방문|자주|또\s*갈/, label: '높은 재방문·단골 만족도' },
+        { re: /주차|역세권|가깝|교통|위치/, label: '뛰어난 접근성·주차 편의' },
+        { re: /회원가|가성비|합리/, label: '합리적 회원가·가성비' }
+      ];
+      const painChecks = [
+        { re: /급하|부주의|불친절|아프|아쉽/, label: '관리사/응대 편차 관리 및 강도 체크 강화' },
+        { re: /예약금|예약\s*어렵|대기|웨이팅/, label: '예약금·예약 확정 안내 간소화' },
+        { re: /주차\s*불편|찾기\s*어렵/, label: '찾아오는 길·주차 안내 보강' }
+      ];
+      const praises = praiseChecks.filter(p => p.re.test(cleanPasted)).map(p => p.label);
+      const pains = painChecks.filter(p => p.re.test(cleanPasted)).map(p => p.label);
+      const reviewInsights = [
+        praises.length ? `만족 포인트: ${praises.slice(0, 4).join(', ')}` : '',
+        pains.length ? `개선 기회: ${pains.slice(0, 2).join(', ')}` : ''
+      ].filter(Boolean).join(' | ');
+
+      // (E) 브랜드·업종·지역 기반 실전 키워드 TOP 10 추출
+      const shortLoc = region.replace(/^(서울|경기|인천|부산|대구|대전|광주|울산)\s*/, '').split(/\s+/)[0] || region;
+      const baseKws = category === '마사지/발관리/힐링테라피'
+        ? [
+            `${shortLoc} 마사지`,
+            `${shortLoc} 발관리`,
+            cleanBrand,
+            `${shortLoc} 커플 마사지`,
+            `${shortLoc} 직장인 마사지`,
+            `${shortLoc} 스포츠 마사지`,
+            `${shortLoc} 아로마 마사지`,
+            `${shortLoc} 피로회복`,
+            `${cleanBrand} 가격 후기`,
+            `${shortLoc} 마사지 잘하는곳`
+          ]
+        : [
+            cleanBrand,
+            `${shortLoc} ${category.split('/')[0]}`,
+            `${shortLoc} ${category.split('/')[0]} 추천`,
+            ...menuCandidates.map(m => m.replace(/\([^)]*\)/g, '').replace(/\/.*$/, '').trim()).filter(m => m.length >= 2 && m.length <= 18)
+          ];
+
+      return {
+        brand: cleanBrand,
+        url: urlStr,
+        category,
+        region,
+        products,
+        strengths,
+        targetAudience,
+        reviewInsights,
+        searchKeywords: uniq(baseKws).slice(0, 10),
+        sourceType,
+        fetched: false,
+        usedPastedText: true,
+        engine: 'client-deep-text-analyzer',
+        evidence: {
+          fetched: false,
+          usedPastedText: true,
+          detectedAddress: region,
+          menusCount: menuCandidates.length,
+          sampleHeadings: menuCandidates.slice(0, 4),
+          reviewPraises: praises,
+          reviewPainPoints: pains
+        }
+      };
+    }
+
     const presets = {
+      '마사지/발관리/힐링테라피': {
+        products: `${cleanBrand} 발관리·종아리 순환 케어, 목·어깨·후면 집중 관리, 건식·아로마 전신 피로회복 코스 및 회원권`,
+        strengths: `실력파 관리사의 부위별 맞춤 피로회복 관리, 프라이빗하고 쾌적한 힐링 공간, 역세권 접근성·주차 및 합리적 회원가`,
+        targetAudience: `지역: ${region} 인근 직장인·거주민 | 성별·연령: 20~50대 남녀(야근 직장인·커플 데이트·가족 힐링·건전한 회식) | 관심사: 목·어깨·하체 피로회복, 족욕·수기관리, 재방문 단골 후기`
+      },
       '외식/카페/프랜차이즈': {
         products: `${cleanBrand} 대표 시그니처 메뉴, 모임·가족용 세트 구성 및 계절 특선 메뉴`,
         strengths: `엄선된 원재료와 차별화된 조리·서비스 퀄리티, 쾌적한 공간 및 ${sourceType} 예약·리뷰 편의성`,
@@ -509,7 +648,7 @@ document.addEventListener('DOMContentLoaded', () => {
       '뷰티/에스테틱/웰니스': {
         products: `${cleanBrand} 1:1 퍼스널 디자인 시술, 프리미엄 스페셜 케어 및 정기 회원권 프로그램`,
         strengths: `개인별 맞춤 진단과 프라이빗한 시술 환경, 정품 제품 사용 및 확실한 비포·애프터 결과`,
-        targetAudience: `지역: ${region} 생활권 및 인근 역세권 | 성별·연령: 20~40대 여성 중심(자기관리 2030 남성 확장) | 관심사: 트렌드 스타일링, 피부·체형 관리, 시술 포트폴리오`
+        targetAudience: `지역: ${region} 생활권 및 인근 역세권 | 성별·연령: 20~40대 여성 중심(자기관리 2030 남성 확장) | 관심사: 트렌드 스타일링, 피부·헤어 관리, 시술 포트폴리오`
       },
       '교육/학원/스포츠/문화': {
         products: `${cleanBrand} 레벨별 맞춤 커리큘럼, 1:1 밀착 코칭·체험 클래스 및 정기 프로그램`,
@@ -542,8 +681,10 @@ document.addEventListener('DOMContentLoaded', () => {
       products: p.products,
       strengths: p.strengths,
       targetAudience: p.targetAudience,
+      reviewInsights: '',
       sourceType,
       fetched: false,
+      usedPastedText: false,
       engine: 'client-local-analyzer'
     };
   }
@@ -588,8 +729,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let result = null;
     let serverReachable = false;
+    const apiBase = getApiBaseUrl();
     try {
-      const resp = await fetch('/api/analyze-business', {
+      const resp = await fetch(`${apiBase}/api/analyze-business`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -609,19 +751,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } catch (e) {
-      // GitHub Pages 정적 환경 등 서버 미응답 시 클라이언트 분석기로 폴백
+      // GitHub Pages 정적 환경 등 서버 미응답 시 클라이언트 정밀 분석기로 폴백
     }
 
     if (!result) {
-      await new Promise(r => setTimeout(r, 300));
-      result = inferClientBusinessAnalysis(brand, url);
-      result.evidence = {
-        fetched: false,
-        usedPastedText: false,
-        blockedReason: serverReachable
-          ? '페이지 본문을 가져오지 못했습니다.'
-          : '현재 정적 페이지 환경에서는 외부 웹페이지 크롤링 서버(/api/analyze-business)에 연결할 수 없어 상호명 기반으로 초기 추정했습니다.'
-      };
+      await new Promise(r => setTimeout(r, 250));
+      result = inferClientBusinessAnalysis(brand, url, pastedText);
+      if (!result.evidence) {
+        result.evidence = {
+          fetched: false,
+          usedPastedText: Boolean(result.usedPastedText),
+          blockedReason: serverReachable
+            ? '페이지 본문을 가져오지 못했습니다.'
+            : '정적 웹 환경에서는 외부 플레이스·웹사이트 본문/리뷰를 직접 크롤링할 수 없어 초기 추정치로 분석했습니다. 아래 입력란에 플레이스 소개글·대표 메뉴·방문자/블로그 리뷰를 복사해 붙여넣으시면 실제 내용 기반으로 정밀 분석해 드립니다.'
+        };
+      }
     }
 
     if (brandInput && !brandInput.value.trim() && result.brand) {
@@ -629,6 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     setCategoryToForm(result.category);
     analyzedSearchKeywords = Array.isArray(result.searchKeywords) ? result.searchKeywords.filter(Boolean).slice(0, 10) : [];
+    analyzedReviewInsights = String(result.reviewInsights || '').trim();
     if (regionInput) regionInput.value = result.region || '';
     if (ideaInput) ideaInput.value = result.products || '';
     if (strengthInput) strengthInput.value = result.strengths || '';
@@ -649,16 +794,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (autoAnalysisStatus) {
       if (isRealScraped && isAiEngine) {
-        autoAnalysisStatus.textContent = '실제 웹페이지 · Gemini AI 분석 완료';
+        autoAnalysisStatus.textContent = '실제 플레이스·웹 & 리뷰 AI 분석 완료';
         autoAnalysisStatus.className = 'auto-status-pill done';
       } else if (isRealScraped) {
-        autoAnalysisStatus.textContent = '실제 웹페이지 본문 분석 완료';
+        autoAnalysisStatus.textContent = '실제 플레이스·웹 본문 & 리뷰 분석 완료';
         autoAnalysisStatus.className = 'auto-status-pill done';
       } else if (usedPasted) {
-        autoAnalysisStatus.textContent = isAiEngine ? '붙여넣은 본문 · Gemini AI 분석 완료' : '붙여넣은 본문 정밀 분석 완료';
+        autoAnalysisStatus.textContent = isAiEngine ? '붙여넣은 소개·메뉴·리뷰 AI 분석 완료' : '붙여넣은 소개·메뉴·리뷰 정밀 분석 완료';
         autoAnalysisStatus.className = 'auto-status-pill done';
       } else {
-        autoAnalysisStatus.textContent = '자동 수집 제한 (보완 권장)';
+        autoAnalysisStatus.textContent = '자동 수집 제한 (소개·리뷰 붙여넣기 권장)';
         autoAnalysisStatus.className = 'auto-status-pill warn';
       }
     }
@@ -676,23 +821,38 @@ document.addEventListener('DOMContentLoaded', () => {
       autoAnalysisEvidence.classList.remove('hidden');
       if (isRealScraped) {
         const headingSample = (ev.sampleHeadings || []).slice(0, 4).join(' · ');
+        const reviewCountsLine = (ev.visitorReviewsTotal || ev.blogReviewsTotal || ev.menusCount)
+          ? `대표 메뉴·코스 ${ev.menusCount || 0}건 · 방문자 리뷰 ${(ev.visitorReviewsTotal || 0).toLocaleString('ko-KR')}건 · 블로그 리뷰 ${(ev.blogReviewsTotal || 0).toLocaleString('ko-KR')}건`
+          : '';
+        const praiseLine = (ev.reviewPraises && ev.reviewPraises.length) ? ev.reviewPraises.slice(0, 3).join(', ') : '';
+        const painLine = (ev.reviewPainPoints && ev.reviewPainPoints.length) ? ev.reviewPainPoints.slice(0, 2).join(', ') : '';
         autoAnalysisEvidence.className = 'auto-evidence-box ok';
         autoAnalysisEvidence.innerHTML = `
-          <strong>실제 웹페이지 수집 근거</strong>
-          <div class="ev-line">페이지 제목: <span>${escapeHtml(ev.pageTitle || result.fetchedTitle || '(제목 없음)')}</span></div>
-          ${headingSample ? `<div class="ev-line">추출 항목(${ev.headingsCount || 0}건): <span>${escapeHtml(headingSample)}</span></div>` : ''}
-          ${ev.detectedAddress ? `<div class="ev-line">감지 지역: <span>${escapeHtml(ev.detectedAddress)}</span></div>` : ''}
+          <strong>실제 페이지 · 기업소개 · 메뉴 · 리뷰 정밀 수집 완료</strong>
+          <div class="ev-line">수집 출처: <span>${escapeHtml(ev.pageTitle || result.fetchedTitle || '(제목 없음)')}${ev.naverCategory ? ` (네이버 업종: ${escapeHtml(ev.naverCategory)})` : ''}</span></div>
+          ${reviewCountsLine ? `<div class="ev-line">수집 데이터: <span>${escapeHtml(reviewCountsLine)}</span></div>` : ''}
+          ${ev.detectedAddress ? `<div class="ev-line">감지 주소·교통: <span>${escapeHtml(ev.detectedAddress)}${ev.subways && ev.subways.length ? ` · ${escapeHtml(ev.subways[0])}` : ''}${ev.parkingDesc ? ` · 주차(${escapeHtml(ev.parkingDesc)})` : ''}</span></div>` : ''}
+          ${headingSample ? `<div class="ev-line">추출 메뉴·항목: <span>${escapeHtml(headingSample)}</span></div>` : ''}
+          ${praiseLine ? `<div class="ev-line">리뷰 핵심 만족 포인트: <span>${escapeHtml(praiseLine)}</span></div>` : ''}
+          ${painLine ? `<div class="ev-line">리뷰 기반 개선 기회: <span>${escapeHtml(painLine)}</span></div>` : ''}
         `;
         if (pastedSourceBox) pastedSourceBox.classList.add('hidden');
       } else if (usedPasted) {
+        const praiseLine = (ev.reviewPraises && ev.reviewPraises.length) ? ev.reviewPraises.slice(0, 3).join(', ') : '';
+        const painLine = (ev.reviewPainPoints && ev.reviewPainPoints.length) ? ev.reviewPainPoints.slice(0, 2).join(', ') : '';
         autoAnalysisEvidence.className = 'auto-evidence-box ok';
-        autoAnalysisEvidence.innerHTML = `<strong>붙여넣으신 실제 소개글/메뉴 텍스트를 분석해 아래 항목에 반영했습니다.</strong>`;
+        autoAnalysisEvidence.innerHTML = `
+          <strong>붙여넣으신 기업소개 · 메뉴 · 리뷰 텍스트를 정밀 분석해 반영했습니다</strong>
+          <div class="ev-line">감지 업종·권역: <span>${escapeHtml(result.category)} · ${escapeHtml(result.region)}</span></div>
+          ${praiseLine ? `<div class="ev-line">리뷰·소개 핵심 강점: <span>${escapeHtml(praiseLine)}</span></div>` : ''}
+          ${painLine ? `<div class="ev-line">개선 포인트: <span>${escapeHtml(painLine)}</span></div>` : ''}
+        `;
       } else {
         autoAnalysisEvidence.className = 'auto-evidence-box warn';
         autoAnalysisEvidence.innerHTML = `
           <strong>실제 페이지 본문을 직접 읽지 못했습니다</strong>
           <div class="ev-line">${escapeHtml(ev.blockedReason || '해당 링크의 외부 접근이 제한되어 상호명 기반 초기 추정치로 채웠습니다.')}</div>
-          <div class="ev-line">아래 칸에 <b>플레이스·쇼핑몰 소개글을 복사해 붙여넣거나</b> 분석 결과를 직접 수정해 주시면 훨씬 정확한 전략이 생성됩니다.</div>
+          <div class="ev-line">아래 칸에 <b>플레이스·홈페이지의 소개글, 대표 메뉴/가격, 방문자·블로그 리뷰를 복사해 붙여넣으시면</b> 실제 내용과 고객 리뷰까지 반영해 훨씬 정확하게 분석됩니다.</div>
         `;
         if (pastedSourceBox) pastedSourceBox.classList.remove('hidden');
       }
@@ -1374,10 +1534,12 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const secondItem = (itemWords[1] || '대표 시그니처 패키지').replace(/\)$/, '').slice(0, 24);
     const coreStrength = cleanStrength.split(/[,/·]/)[0].trim() || cleanStrength;
 
-    // 업종 분류 판별
-    const combinedText = `${cleanCategory} ${cleanBrand} ${cleanIdea} ${cleanUrl}`;
+    // 업종 분류 판별 (마사지/발관리/힐링테라피와 뷰티/에스테틱 엄격 분리!)
+    const combinedText = `${cleanCategory} ${cleanBrand} ${cleanIdea} ${cleanStrength} ${cleanUrl}`;
     let indKey = 'fnb';
-    if (cleanCategory.includes('병의원') || /병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|검진|임플란트|추나|도수/.test(combinedText)) {
+    if (cleanCategory.includes('마사지') || cleanCategory.includes('발관리') || cleanCategory.includes('힐링테라피') || /마사지|풋샵|발관리|족욕|아로마|스웨디시|타이마사지|스포츠마사지|경락|지압|림프|후면관리|하체순환|하체집중|바디관리|피로회복|힐링테라피|관리사|테라피|수기관리/.test(combinedText)) {
+      indKey = 'massage';
+    } else if (cleanCategory.includes('병의원') || /병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|검진|임플란트|추나|도수/.test(combinedText)) {
       indKey = 'medical';
     } else if (cleanCategory.includes('부동산') || /부동산|공인중개|분양|건축|인테리어|시공|리모델링|매물/.test(combinedText)) {
       indKey = 'realestate';
@@ -1385,7 +1547,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       indKey = 'b2b';
     } else if (cleanCategory.includes('이커머스') || /스마트스토어|smartstore|쇼핑몰|쿠팡|자사몰|이커머스|D2C/i.test(combinedText)) {
       indKey = 'ecommerce';
-    } else if (cleanCategory.includes('뷰티') || /미용실|헤어|네일|속눈썹|왁싱|에스테틱|스파|마사지|뷰티|살롱|웰니스/.test(combinedText)) {
+    } else if (cleanCategory.includes('뷰티') || /미용실|헤어샵|헤어살롱|네일|속눈썹|왁싱|에스테틱|뷰티샵|두피|피부관리|메이크업|퍼스널컬러/.test(combinedText)) {
       indKey = 'beauty';
     } else if (cleanCategory.includes('교육') || /필라테스|헬스|PT|요가|골프|학원|교습소|공방|클래스|교육|레슨|스튜디오|스포츠|강의장|세미나/.test(combinedText)) {
       indKey = 'edu';
@@ -1393,6 +1555,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       indKey = 'pro';
     }
 
+    const isMassage = indKey === 'massage';
     const isMedical = indKey === 'medical';
     const isB2B = indKey === 'b2b';
     const isEcom = indKey === 'ecommerce';
@@ -1401,9 +1564,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const isEdu = indKey === 'edu';
     const isPro = indKey === 'pro';
 
-    const customerTerm = isMedical ? '환자분' : isB2B ? '기업 구매담당자·바이어' : isRealEstate ? '매수·시공 의뢰 고객' : isEdu ? '수강생·학부모' : isPro ? '의뢰인·기업 대표' : '고객';
-    const actionTerm = isMedical ? '초진 내원 및 네이버 진료 예약' : isB2B ? '샘플 요청 및 견적 발주' : isEcom ? '상세페이지 유입 및 첫 구매' : isRealEstate ? '현장 임장·방문 실측 상담' : isEdu ? '체험 수업·레벨테스트 예약' : isPro ? '무료 사전 진단·상담 신청' : '네이버 플레이스 예약 및 첫 방문';
-    const revWord = isMedical ? '네이버 예약·영수증 방문 후기' : isB2B ? '납품 레퍼런스 및 거래처 후기' : isEcom ? '실사용 포토·영상 리뷰' : '사진 포함 영수증 리뷰 및 블로그 후기';
+    const customerTerm = isMassage ? '피로회복·힐링 방문 고객' : isMedical ? '환자분' : isB2B ? '기업 구매담당자·바이어' : isRealEstate ? '매수·시공 의뢰 고객' : isEdu ? '수강생·학부모' : isPro ? '의뢰인·기업 대표' : '고객';
+    const actionTerm = isMassage ? '네이버 플레이스 예약 및 첫 관리 코스 방문' : isMedical ? '초진 내원 및 네이버 진료 예약' : isB2B ? '샘플 요청 및 견적 발주' : isEcom ? '상세페이지 유입 및 첫 구매' : isRealEstate ? '현장 임장·방문 실측 상담' : isEdu ? '체험 수업·레벨테스트 예약' : isPro ? '무료 사전 진단·상담 신청' : '네이버 플레이스 예약 및 첫 방문';
+    const revWord = isMassage ? '사진 포함 방문자 리뷰 및 블로그 관리 후기' : isMedical ? '네이버 예약·영수증 방문 후기' : isB2B ? '납품 레퍼런스 및 거래처 후기' : isEcom ? '실사용 포토·영상 리뷰' : '사진 포함 영수증 리뷰 및 블로그 후기';
     const complianceNote = isMedical
       ? '의료법 제56조(치료경험담·과장문구·환자유인 금지)를 철저히 준수하고 정밀 진단 시스템과 의학적 팩트 중심으로 작성'
       : '과장 없는 실체적 근거(수치·과정·차별점·고객 혜택)를 구체적으로 명시';
@@ -1504,7 +1667,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         },
         {
           title: `이유 3. 타겟 맞춤 최적화 — '${cleanTarget.split('|')[0].trim()}'을(를) 위한 실패 없는 선택`,
-          detail: `현재 핵심 고민인 '${cleanConcern}'을(를) 정면 돌파하기 위해 첫 이용 혜택, 투명한 정보 공개, 실제 ${revWord} 검증까지 한 번에 확인하고 망설임 없이 결정할 수 있습니다.`
+          detail: `현재 핵심 고민인 '${cleanConcern}'을(를) 정면 돌파하기 위해 첫 이용 혜택, 투명한 정보 공개, 실제 ${revWord} 검증까지 한 번에 확인하고 망설임 없이 결정할 수 있습니다.${extra.reviewInsights ? ` (실제 리뷰 분석 반영: ${stripHtmlTags(extra.reviewInsights)})` : ''}`
         }
       ]
     };
@@ -1516,7 +1679,20 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       ? extra.searchKeywords.map(k => stripHtmlTags(k)).filter(k => k.length >= 2 && k.length <= 24)
       : [];
     let keywordsTop10 = [];
-    if (isMedical) {
+    if (isMassage) {
+      keywordsTop10 = [
+        `${shortRegion} 마사지`,
+        `${shortRegion} 발관리`,
+        `${cleanBrand}`,
+        `${shortRegion} ${shortMainTerm}`,
+        `${shortRegion} 커플 마사지 데이트`,
+        `${shortRegion} 직장인 피로회복`,
+        `${shortRegion} 스포츠 아로마 마사지`,
+        `${shortRegion} 목어깨 하체 관리`,
+        `${cleanBrand} 가격 회원가 후기`,
+        `${shortRegion} 마사지 잘하는곳`
+      ];
+    } else if (isMedical) {
       keywordsTop10 = [
         `${shortRegion} ${mainItem}`,
         `${shortRegion} ${shortCat} 추천`,
@@ -3096,7 +3272,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
     const category = getResolvedCategory();
     const region = (document.getElementById('input-region')?.value || '').trim() || '핵심 상권 · 온라인 채널';
-    const extra = { url, strength, budget, concern, searchKeywords: analyzedSearchKeywords };
+    const extra = { url, strength, budget, concern, searchKeywords: analyzedSearchKeywords, reviewInsights: analyzedReviewInsights };
 
     // Gating for 2nd generation: 1st generation is 100% free for guests!
     const isLoggedIn = localStorage.getItem('is_logged_in') === 'true';
@@ -3154,8 +3330,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
           // 서버 .env에 GEMINI_API_KEY가 설정되어 있으면 서버 AI 엔진으로 정밀 생성 시도
           try {
             const kwHint = analyzedSearchKeywords.length ? `\n웹페이지 추출 참고 키워드: ${analyzedSearchKeywords.join(', ')}` : '';
-            const userPrompt = `상호명(브랜드명): ${brand}\n공식 링크: ${extra.url || '(미입력)'}\n감지된 업종 / 상권·채널: ${category} / ${region}\n주력 상품(메뉴/제품/서비스): ${idea}\n비즈니스 강점 및 차별점: ${extra.strength || ''}\n타겟 고객: ${target}\n현재 가장 시급한 고민: ${concern}\n월 마케팅 예산: ${extra.budget || ''}${kwHint}`;
-            const srvResp = await fetch('/api/generate-strategy', {
+            const revHint = analyzedReviewInsights ? `\n방문자·블로그 리뷰 분석 인사이트: ${analyzedReviewInsights}` : '';
+            const userPrompt = `상호명(브랜드명): ${brand}\n공식 링크: ${extra.url || '(미입력)'}\n감지된 업종 / 상권·채널: ${category} / ${region}\n주력 상품(메뉴/제품/서비스): ${idea}\n비즈니스 강점 및 차별점: ${extra.strength || ''}\n타겟 고객: ${target}\n현재 가장 시급한 고민: ${concern}\n월 마케팅 예산: ${extra.budget || ''}${revHint}${kwHint}`;
+            const srvResp = await fetch(`${getApiBaseUrl()}/api/generate-strategy`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ schemaPrompt: marketingSchemaPrompt, userPrompt })

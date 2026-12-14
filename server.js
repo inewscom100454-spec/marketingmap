@@ -379,7 +379,7 @@ function extractCleanTags(rawHtml, tagRegex, limit = 25, minLen = 3, maxLen = 14
   return out;
 }
 
-async function performSafeHtmlFetch(rawUrl, headers, timeoutMs = 8000) {
+async function performSafeHtmlFetch(rawUrl, headers, timeoutMs = 8000, maxBytes = 350000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -394,7 +394,7 @@ async function performSafeHtmlFetch(rawUrl, headers, timeoutMs = 8000) {
     if (!ct.includes('text/html') && !ct.includes('application/xhtml')) {
       return { ok: false, status: resp.status, error: 'NON_HTML' };
     }
-    const rawHtml = (await resp.text()).slice(0, 350000);
+    const rawHtml = (await resp.text()).slice(0, maxBytes);
     return { ok: true, status: resp.status, finalUrl: resp.url || rawUrl, rawHtml };
   } catch (e) {
     return {
@@ -405,6 +405,319 @@ async function performSafeHtmlFetch(rawUrl, headers, timeoutMs = 8000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// --- 네이버 플레이스 5개 탭(홈·정보·메뉴·방문자리뷰·블로그리뷰) 정밀 수집기 ---
+function extractNaverPlaceIdFromUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  const m = s.match(/(?:place\.naver\.com\/(?:[^/]+\/)?|map\.naver\.com\/(?:p|v5)\/(?:entry\/)?place\/|m\.place\.naver\.com\/(?:[^/]+\/)?)(\d{6,12})/i)
+    || s.match(/\/place\/(\d{6,12})/i);
+  return m ? m[1] : '';
+}
+
+function parseApolloStateFromHtml(html) {
+  const marker = 'window.__APOLLO_STATE__';
+  const idx = html.indexOf(marker);
+  if (idx === -1) return null;
+  const start = html.indexOf('{', idx);
+  if (start === -1) return null;
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (inStr) {
+      if (esc) { esc = false; continue; }
+      if (ch === '\\') { esc = true; continue; }
+      if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) {
+        try {
+          return JSON.parse(html.slice(start, i + 1));
+        } catch (e) {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function summarizeReviewInsights(visitorReviews = [], blogReviews = []) {
+  const allTexts = [
+    ...visitorReviews.map(r => r.body || ''),
+    ...blogReviews.map(b => `${b.title || ''} ${b.contents || ''}`)
+  ].filter(Boolean);
+  if (!allTexts.length) return { praises: [], painPoints: [], themes: [] };
+
+  const praiseDict = [
+    { re: /친절|상냥|배려|꼼꼼|정성/, label: '친절하고 꼼꼼한 응대·관리' },
+    { re: /시원|개운|피로\s*회복|가벼워|풀렸|잘\s*해주|실력|전문/, label: '시원한 실력·피로회복 체감' },
+    { re: /깨끗|쾌적|깔끔|청결|분위기\s*좋|프라이빗|조용/, label: '쾌적·청결하고 프라이빗한 공간' },
+    { re: /재방문|단골|자주\s*가|또\s*갈|재이용|계속/, label: '높은 재방문·단골 충성도' },
+    { re: /가깝|역세권|위치|교통|주차/, label: '뛰어난 역세권 접근성·주차 편의' },
+    { re: /가성비|회원가|합리|저렴|혜택/, label: '합리적 가격·회원가 가성비' },
+    { re: /맛있|신선|푸짐|퀄리티|정품/, label: '높은 품질·시그니처 만족도' },
+    { re: /족욕|아로마|오일|하체|목|어깨|후면/, label: '부위별 집중 관리·코스 구성 만족' }
+  ];
+  const painDict = [
+    { re: /급하|부주의|불친절|아프|성마르|대충|아쉽/, label: '관리사/응대 편차 최소화 및 세심한 강도 체크' },
+    { re: /웨이팅|대기|예약\s*어렵|예약금|복잡/, label: '예약·대기 안내 프로세스 간소화' },
+    { re: /주차\s*불편|주차\s*어렵|찾기\s*어렵|길/, label: '찾아오는 길·주차 안내 가시성 보강' },
+    { re: /비싸|가격\s*부담|추가\s*비용/, label: '가격 대비 가치·첫 방문 혜택 명확화' }
+  ];
+
+  const praises = [];
+  const painPoints = [];
+  const joined = allTexts.join('\n');
+  for (const p of praiseDict) {
+    const cnt = (joined.match(new RegExp(p.re.source, 'g')) || []).length;
+    if (cnt >= 1) praises.push({ label: p.label, count: cnt });
+  }
+  for (const pn of painDict) {
+    const cnt = (joined.match(new RegExp(pn.re.source, 'g')) || []).length;
+    if (cnt >= 1) painPoints.push({ label: pn.label, count: cnt });
+  }
+  praises.sort((a, b) => b.count - a.count);
+  painPoints.sort((a, b) => b.count - a.count);
+  return {
+    praises: praises.slice(0, 5).map(x => x.label),
+    painPoints: painPoints.slice(0, 3).map(x => x.label),
+    themes: praises.slice(0, 4).map(x => x.label)
+  };
+}
+
+async function fetchNaverPlaceDeepData(rawUrl) {
+  let placeId = extractNaverPlaceIdFromUrl(rawUrl);
+  let resolvedUrl = rawUrl;
+
+  // naver.me 단축 URL 리다이렉트 추적
+  if (!placeId && /naver\.me\//i.test(rawUrl)) {
+    try {
+      const resp = await fetch(rawUrl, {
+        method: 'GET',
+        redirect: 'follow',
+        headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' },
+        signal: AbortSignal.timeout(7000)
+      });
+      if (resp && resp.url) {
+        resolvedUrl = resp.url;
+        placeId = extractNaverPlaceIdFromUrl(resp.url);
+      }
+    } catch (e) { /* ignore */ }
+  }
+  if (!placeId) return null;
+
+  const mobileHeaders = {
+    'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'ko-KR,ko;q=0.9',
+    'Referer': 'https://m.place.naver.com/'
+  };
+
+  const tabs = ['home', 'information', 'menu/list', 'review/visitor', 'review/ugc'];
+  const results = await Promise.all(
+    tabs.map(t => performSafeHtmlFetch(`https://m.place.naver.com/place/${placeId}/${t}`, mobileHeaders, 9000, 1800000).catch(() => ({ ok: false })))
+  );
+
+  const [homeRes, infoRes, menuRes, visitorRes, ugcRes] = results;
+  const homeApollo = homeRes.ok ? parseApolloStateFromHtml(homeRes.rawHtml) : null;
+  const infoApollo = infoRes.ok ? parseApolloStateFromHtml(infoRes.rawHtml) : null;
+  const menuApollo = menuRes.ok ? parseApolloStateFromHtml(menuRes.rawHtml) : null;
+  const visitorApollo = visitorRes.ok ? parseApolloStateFromHtml(visitorRes.rawHtml) : null;
+  const ugcApollo = ugcRes.ok ? parseApolloStateFromHtml(ugcRes.rawHtml) : null;
+
+  if (!homeApollo && !infoApollo && !menuApollo && !visitorApollo && !ugcApollo) {
+    return null;
+  }
+
+  const pickPlaceDetailRoot = (ap) => {
+    if (!ap || !ap.ROOT_QUERY) return {};
+    for (const [k, v] of Object.entries(ap.ROOT_QUERY)) {
+      if (k.includes('placeDetail') && v && typeof v === 'object') return v;
+    }
+    return {};
+  };
+
+  const homeRoot = pickPlaceDetailRoot(homeApollo);
+  const infoRoot = pickPlaceDetailRoot(infoApollo);
+  const baseKey = `PlaceDetailBase:${placeId}`;
+  const base = (homeApollo && homeApollo[baseKey]) || (infoApollo && infoApollo[baseKey]) || {};
+
+  const name = decodeHtmlEntities(base.name || '');
+  const naverCategory = decodeHtmlEntities(base.category || '');
+  const roadAddress = decodeHtmlEntities(base.roadAddress || '');
+  const address = decodeHtmlEntities(base.address || '');
+  const conveniences = Array.isArray(base.conveniences) ? base.conveniences.map(c => decodeHtmlEntities(c)).filter(Boolean) : [];
+  const description = decodeHtmlEntities(infoRoot.description || homeRoot.description || base.description || '').slice(0, 2000);
+
+  // 지하철역 & 주차 정보
+  const subways = Array.isArray(infoRoot.subwayStations)
+    ? infoRoot.subwayStations.map(s => decodeHtmlEntities(s.typeDesc || s.name || '')).filter(Boolean).slice(0, 3)
+    : [];
+  const parkingDesc = decodeHtmlEntities(
+    (homeRoot.informationTab && homeRoot.informationTab.parkingInfo && homeRoot.informationTab.parkingInfo.basicParking && homeRoot.informationTab.parkingInfo.basicParking.normalFeeDescription)
+    || (homeRoot.informationTab && homeRoot.informationTab.parkingInfo && homeRoot.informationTab.parkingInfo.description)
+    || ''
+  );
+
+  // 메뉴 / 제품 / 코스 전체 추출
+  const menus = [];
+  const menuSeen = new Set();
+  for (const ap of [menuApollo, homeApollo]) {
+    if (!ap) continue;
+    for (const [k, v] of Object.entries(ap)) {
+      if (k.startsWith('Menu:') && v && v.name) {
+        const mName = decodeHtmlEntities(v.name);
+        if (!mName || menuSeen.has(mName)) continue;
+        menuSeen.add(mName);
+        const priceNum = Number(String(v.price || '').replace(/[^\d]/g, ''));
+        const priceStr = priceNum > 0 ? `${priceNum.toLocaleString('ko-KR')}원` : decodeHtmlEntities(v.price || '');
+        menus.push({
+          name: mName,
+          price: priceStr,
+          description: decodeHtmlEntities(v.description || '').slice(0, 120)
+        });
+      }
+    }
+  }
+
+  // 방문자 리뷰 + 사장님 댓글 추출
+  const visitorReviews = [];
+  const visSeen = new Set();
+  const visitorReviewsTotal = Number(base.visitorReviewsTotal || 0);
+  if (visitorApollo) {
+    for (const [k, v] of Object.entries(visitorApollo)) {
+      if (k.startsWith('VisitorReview:') && v && v.body) {
+        const bodyTxt = decodeHtmlEntities(v.body).slice(0, 260);
+        if (bodyTxt.length >= 8 && !visSeen.has(bodyTxt)) {
+          visSeen.add(bodyTxt);
+          const replyTxt = (v.reply && v.reply.body) ? decodeHtmlEntities(v.reply.body).slice(0, 140) : '';
+          visitorReviews.push({ body: bodyTxt, reply: replyTxt });
+        }
+      }
+    }
+  }
+
+  // 블로그 / UGC 리뷰 추출
+  const blogReviews = [];
+  const blogSeen = new Set();
+  const blogReviewsTotal = Number((homeRoot.fsasReviews && homeRoot.fsasReviews.total) || 0);
+  for (const ap of [ugcApollo, homeApollo]) {
+    if (!ap) continue;
+    for (const [k, v] of Object.entries(ap)) {
+      if ((k.startsWith('FsasReview:') || k.includes('BlogReview')) && v && (v.title || v.contents)) {
+        const bTitle = decodeHtmlEntities(v.title || '').slice(0, 120);
+        const bContents = decodeHtmlEntities(v.contents || v.body || '').slice(0, 220);
+        const sig = bTitle || bContents.slice(0, 50);
+        if (sig && !blogSeen.has(sig)) {
+          blogSeen.add(sig);
+          blogReviews.push({ title: bTitle, contents: bContents });
+        }
+      }
+    }
+  }
+
+  const reviewInsights = summarizeReviewInsights(visitorReviews, blogReviews);
+
+  const headings = [
+    ...menus.slice(0, 12).map(m => m.price ? `${m.name} (${m.price})` : m.name),
+    ...blogReviews.slice(0, 5).map(b => b.title).filter(Boolean)
+  ];
+  const paragraphs = [
+    description,
+    ...visitorReviews.slice(0, 10).map(r => r.body),
+    ...blogReviews.slice(0, 6).map(b => `${b.title} - ${b.contents}`)
+  ].filter(Boolean);
+
+  const fullText = [
+    `[업체명] ${name} / [네이버 업종] ${naverCategory}`,
+    `[주소] ${roadAddress || address}${subways.length ? ` / [지하철] ${subways.join(', ')}` : ''}${parkingDesc ? ` / [주차] ${parkingDesc}` : ''}${conveniences.length ? ` / [편의시설] ${conveniences.join(', ')}` : ''}`,
+    description ? `[매장·기업 소개]\n${description}` : '',
+    menus.length ? `[대표 메뉴·코스 (${menus.length}건)]\n${menus.slice(0, 16).map(m => `- ${m.name}${m.price ? ` (${m.price})` : ''}${m.description ? `: ${m.description}` : ''}`).join('\n')}` : '',
+    visitorReviews.length ? `[방문자 리뷰 (총 ${visitorReviewsTotal || visitorReviews.length}건 중 주요 리뷰)]\n${visitorReviews.slice(0, 10).map(r => `- ${r.body}${r.reply ? ` (사장님 답글: ${r.reply})` : ''}`).join('\n')}` : '',
+    blogReviews.length ? `[블로그 리뷰 (총 ${blogReviewsTotal || blogReviews.length}건 중 주요 후기)]\n${blogReviews.slice(0, 8).map(b => `- ${b.title}: ${b.contents}`).join('\n')}` : ''
+  ].filter(Boolean).join('\n\n').slice(0, 7500);
+
+  return {
+    fetched: true,
+    blockedReason: '',
+    title: [name, naverCategory].filter(Boolean).join(' - '),
+    description: description || `${name} (${naverCategory}) · 방문자리뷰 ${visitorReviewsTotal} · 블로그리뷰 ${blogReviewsTotal}`,
+    keywords: [name, naverCategory, ...subways, ...conveniences].filter(Boolean).join(', '),
+    headings,
+    paragraphs,
+    ldInfo: {
+      types: ['LocalBusiness', naverCategory].filter(Boolean),
+      names: [name].filter(Boolean),
+      descriptions: [description].filter(Boolean),
+      offerings: menus.slice(0, 12).map(m => m.price ? `${m.name} (${m.price})` : m.name),
+      knowsAbout: [naverCategory, ...conveniences, ...subways].filter(Boolean),
+      addresses: [roadAddress || address].filter(Boolean),
+      faqs: []
+    },
+    text: fullText,
+    jsonLd: null,
+    sourceType: '네이버 플레이스',
+    finalUrl: `https://m.place.naver.com/place/${placeId}/home`,
+    naverPlace: {
+      placeId,
+      name,
+      naverCategory,
+      roadAddress,
+      address,
+      subways,
+      parkingDesc,
+      conveniences,
+      description,
+      menus: menus.slice(0, 25),
+      menusCount: menus.length,
+      visitorReviewsTotal,
+      visitorReviews: visitorReviews.slice(0, 15),
+      blogReviewsTotal,
+      blogReviews: blogReviews.slice(0, 10),
+      reviewInsights
+    }
+  };
+}
+
+function extractWebsiteReviewSnippets(rawHtml) {
+  const reviews = [];
+  const seen = new Set();
+  // JSON-LD Review / AggregateRating 추출
+  const ldMatches = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+  for (const block of ldMatches.slice(0, 8)) {
+    try {
+      const nodes = flattenJsonLdNodes(JSON.parse(block.replace(/<script[^>]*>|<\/script>/gi, '').trim()));
+      for (const n of nodes) {
+        if (n.review) {
+          const arr = Array.isArray(n.review) ? n.review : [n.review];
+          arr.slice(0, 10).forEach(rv => {
+            const txt = decodeHtmlEntities(rv.reviewBody || rv.description || '').slice(0, 220);
+            if (txt.length >= 10 && !seen.has(txt)) { seen.add(txt); reviews.push({ body: txt }); }
+          });
+        }
+        if (n['@type'] === 'Review' && (n.reviewBody || n.description)) {
+          const txt = decodeHtmlEntities(n.reviewBody || n.description).slice(0, 220);
+          if (txt.length >= 10 && !seen.has(txt)) { seen.add(txt); reviews.push({ body: txt }); }
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+  // HTML 리뷰/후기/댓글 컨테이너 텍스트 추출
+  const cleaned = rawHtml.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ');
+  const reviewTagRe = /<(?:div|li|p|blockquote)[^>]+(?:class|id)=["'][^"']*(?:review|comment|testimonial|후기|리뷰|댓글)[^"']*["'][^>]*>([\s\S]{15,600}?)<\/(?:div|li|p|blockquote)>/gi;
+  let m;
+  while ((m = reviewTagRe.exec(cleaned)) !== null && reviews.length < 12) {
+    const txt = decodeHtmlEntities(m[1].replace(/<[^>]+>/g, ' ')).slice(0, 220);
+    if (txt.length >= 15 && !seen.has(txt)) { seen.add(txt); reviews.push({ body: txt }); }
+  }
+  return reviews;
 }
 
 async function fetchWebPageSnapshot(rawUrl) {
@@ -421,11 +734,25 @@ async function fetchWebPageSnapshot(rawUrl) {
     text: '',
     jsonLd: null,
     sourceType,
-    finalUrl: rawUrl
+    finalUrl: rawUrl,
+    naverPlace: null,
+    webReviews: []
   };
   if (!isSafeExternalUrl(rawUrl)) {
     empty.blockedReason = '올바른 외부 웹 주소(http/https)가 아닙니다.';
     return empty;
+  }
+
+  // 네이버 플레이스 링크는 전용 5개 탭 정밀 수집기(홈·정보·메뉴·방문자리뷰·블로그리뷰)를 우선 실행!
+  if (sourceType === '네이버 플레이스') {
+    try {
+      const npData = await fetchNaverPlaceDeepData(rawUrl);
+      if (npData && npData.fetched) {
+        return npData;
+      }
+    } catch (e) {
+      console.warn('[NaverPlaceDeep] fallback:', e.message);
+    }
   }
 
   // 1차 시도: Accept: */* 메타데이터 요청 (Clerk/Next.js text/html 핸드셰이크 리다이렉트 루프 방지, SSR HTML·SEO·JSON-LD 즉시 수신)
@@ -496,6 +823,8 @@ async function fetchWebPageSnapshot(rawUrl) {
     return empty;
   }
 
+  const webReviews = extractWebsiteReviewSnippets(rawHtml);
+
   return {
     fetched: true,
     blockedReason: '',
@@ -508,13 +837,27 @@ async function fetchWebPageSnapshot(rawUrl) {
     text: cleanText,
     jsonLd: ldInfo.types.length ? ldInfo : null,
     sourceType: detectUrlSourceType(finalUrl),
-    finalUrl
+    finalUrl,
+    naverPlace: null,
+    webReviews
   };
 }
 
 function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
   const ldSnippet = snapshot.jsonLd ? JSON.stringify(snapshot.jsonLd).slice(0, 800) : '없음';
-  return `너는 대한민국 최고의 마케팅 리서치 애널리스트다. 아래 브랜드명과 링크에서 수집된 정보를 바탕으로 마케팅에 꼭 필요한 기본 분석을 한국어 JSON으로만 반환해라.
+  const np = snapshot.naverPlace || null;
+  const npSummary = np
+    ? `\n- 네이버 플레이스 실제 업종: ${np.naverCategory || '(미확인)'}\n- 주소/교통/주차: ${np.roadAddress || np.address || ''} / ${np.subways.join(', ')} / ${np.parkingDesc || ''}\n- 메뉴/코스 수: ${np.menusCount}건\n- 방문자 리뷰: 총 ${np.visitorReviewsTotal}건 / 블로그 리뷰: 총 ${np.blogReviewsTotal}건\n- 리뷰 핵심 칭찬 포인트: ${(np.reviewInsights && np.reviewInsights.praises || []).join(', ') || '없음'}\n- 리뷰 개선 기회 포인트: ${(np.reviewInsights && np.reviewInsights.painPoints || []).join(', ') || '없음'}`
+    : '';
+  const webRevSnippet = (snapshot.webReviews && snapshot.webReviews.length)
+    ? `\n- 웹사이트 추출 리뷰/댓글(${snapshot.webReviews.length}건): ${snapshot.webReviews.slice(0, 6).map(r => r.body).join(' | ').slice(0, 800)}`
+    : '';
+
+  return `너는 대한민국 최고의 마케팅 리서치 애널리스트다. 아래 브랜드명과 링크(기업소개·제품/메뉴·방문자 리뷰·블로그 리뷰·댓글)에서 수집된 실제 정보를 깊이 분석해 마케팅에 꼭 필요한 기본 분석을 한국어 JSON으로만 반환해라.
+
+[중요 분류 규칙]
+- 발관리·마사지·풋샵·족욕·아로마·스웨디시·타이·스포츠마사지·경락·지압·림프·피로회복·힐링테라피 샵은 절대 '뷰티/에스테틱/웰니스'로 분류하지 말고 반드시 '마사지/발관리/힐링테라피'로 분류해라. (네일·헤어·피부관리·에스테틱과 완전히 결이 다르다.)
+- 수집된 실제 기업소개, 대표 메뉴/가격, 방문자 리뷰, 블로그 리뷰의 구체적 내용(예: 실제 코스명, 가격, 위치·역세권, 고객이 칭찬한 강점, 실제 방문 목적)을 최우선으로 반영하고, 가격 숫자(예: 60,000원 = 6만 원대)의 자릿수를 절대 오기하지 마라.
 
 [입력 정보]
 - 상호명(브랜드명): ${brand || '(미입력)'}
@@ -522,18 +865,19 @@ function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
 - 링크 채널 유형: ${snapshot.sourceType || '직접 입력'}
 - 수집된 페이지 제목: ${snapshot.title || '(수집 불가)'}
 - 수집된 페이지 설명: ${snapshot.description || '(수집 불가)'}
-- 수집된 키워드: ${snapshot.keywords || '(없음)'}
+- 수집된 키워드: ${snapshot.keywords || '(없음)'}${npSummary}${webRevSnippet}
 - JSON-LD 데이터: ${ldSnippet}
-- 페이지 본문 발췌: ${(snapshot.text || '').slice(0, 900) || '(수집 불가)'}
+- 수집된 전체 상세 본문(소개·메뉴·리뷰 발췌): ${(snapshot.text || '').slice(0, 4200) || '(수집 불가)'}
 
 반드시 아래 JSON 스키마만 출력해라 (마크다운 코드블록 없이 순수 JSON):
 {
-  "category": "외식/카페/프랜차이즈 | 병의원/헬스케어/약국 | 부동산/건설/인테리어 | 제조/유통/B2B산업 | 이커머스/브랜드/유통 | 뷰티/에스테틱/웰니스 | 교육/학원/스포츠/문화 | 전문서비스/컨설팅/IT 중 가장 적합한 1개",
-  "region": "감지된 지역 상권 또는 주력 판매 채널 (예: 서울 노원구 중계동 은행사거리 상권 / 네이버 스마트스토어·자사몰)",
-  "products": "주력 상품(메뉴·제품·서비스)을 구체적으로 1~2문장으로 요약",
-  "strengths": "비즈니스 강점 및 차별점을 구체적으로 1~2문장으로 요약",
-  "targetAudience": "타겟 고객을 지역, 성별, 나이, 관심사·방문목적 기준으로 구체적으로 1~2문장으로 요약",
-  "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드와 직접 연관된 핵심 검색 키워드 10개 (각 2~18자, 문장이 아닌 실제 검색어 형태, 브랜드명·핵심서비스·지역/업종 조합 포함)"]
+  "category": "외식/카페/프랜차이즈 | 마사지/발관리/힐링테라피 | 병의원/헬스케어/약국 | 부동산/건설/인테리어 | 제조/유통/B2B산업 | 이커머스/브랜드/유통 | 뷰티/에스테틱/웰니스 | 교육/학원/스포츠/문화 | 전문서비스/컨설팅/IT 중 가장 적합한 1개",
+  "region": "감지된 정확한 지역 상권·역세권 또는 주력 판매 채널 (예: 서울 용산구 신용산역·용산역 상권 / 네이버 스마트스토어·자사몰)",
+  "products": "실제 수집된 주력 상품(메뉴·코스·제품·서비스 및 가격 특징)을 구체적으로 1~2문장으로 요약",
+  "strengths": "기업소개와 방문자·블로그 리뷰에서 검증된 실제 강점 및 차별점을 구체적으로 1~2문장으로 요약",
+  "targetAudience": "실제 소개글·리뷰에 나타난 타겟 고객을 지역, 성별, 나이, 방문목적·관심사 기준으로 구체적으로 1~2문장으로 요약",
+  "reviewInsights": "방문자·블로그 리뷰에서 확인된 고객 핵심 만족 포인트와 마케팅에 활용할 개선·보완 인사이트 1~2문장",
+  "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드와 직접 연관된 핵심 검색 키워드 10개 (각 2~18자, 문장이 아닌 실제 검색어 형태, 업종/지역/대표코스/방문목적 조합 포함)"]
 }`;
 }
 
@@ -628,17 +972,19 @@ function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
     cleanPasted
   ].filter(Boolean).join(' ');
 
-  // 1. 업종 자동 감지 (실제 본문 가중치 반영)
+  // 1. 업종 자동 감지 (실제 본문·네이버 카테고리 가중치 반영 — 마사지/발관리와 뷰티/에스테틱 엄격 분리!)
+  const np = (snapshot && snapshot.naverPlace) || null;
   let category = '외식/카페/프랜차이즈';
   const scoreCategory = [
+    { cat: '마사지/발관리/힐링테라피', re: /마사지|풋샵|발관리|족욕|아로마|스웨디시|타이마사지|스포츠마사지|경락|지압|림프|후면관리|하체순환|하체집중|바디관리|건식|피로회복|힐링테라피|관리사|테라피|수기관리|체형관리/g },
     { cat: '병의원/헬스케어/약국', re: /병원|의원|치과|한의원|피부과|성형|안과|정형외과|내과|소아과|산부인과|이비인후과|약국|클리닉|헬스케어|진료|검진|임플란트|추나|도수|환자/g },
     { cat: '교육/학원/스포츠/문화', re: /강사|교수|강의|특강|교육|과정|아카데미|학원|필라테스|헬스|PT|요가|골프|클래스|스튜디오|세미나|강의장|모임공간|대관|북토크|스터디|저서|수강/gi },
     { cat: '부동산/건설/인테리어', re: /부동산|공인중개|분양|건축|인테리어|시공|리모델링|매물|아파트|설계/g },
     { cat: '제조/유통/B2B산업', re: /제조|공장|oem|odm|도매|납품|수출|산업|기계|설비|패키징|원자재|b2b|금형|부품/gi },
     { cat: '이커머스/브랜드/유통', re: /smartstore|brand\.naver|coupang|쇼핑몰|자사몰|스토어|이커머스|장바구니|할인쿠폰|공식몰|무료배송|상품구매|택배/gi },
-    { cat: '뷰티/에스테틱/웰니스', re: /미용실|헤어|네일|속눈썹|왁싱|에스테틱|스파|마사지|뷰티|살롱|웰니스|두피|피부관리|메이크업/g },
+    { cat: '뷰티/에스테틱/웰니스', re: /미용실|헤어샵|헤어살롱|네일|속눈썹|왁싱|에스테틱|뷰티샵|두피|피부관리|메이크업|퍼스널컬러|염색|파마/g },
     { cat: '전문서비스/컨설팅/IT', re: /세무|회계|변호사|법무|노무|행정|특허|컨설팅|에이전시|소프트웨어|솔루션|saas|마케팅|개발|기획|브랜딩|광고/gi },
-    { cat: '외식/카페/프랜차이즈', re: /식당|고깃집|삼겹살|갈비|한우|카페|커피|디저트|베이커리|국밥|초밥|스시|파스타|술집|이자카야|맛집|음식점|치킨|피자|메뉴|프랜차이즈/g }
+    { cat: '외식/카페/프랜차이즈', re: /식당|고깃집|삼겹살|갈비|한우|카페|커피|디저트|베이커리|국밥|초밥|스시|파스타|술집|이자카야|맛집|음식점|치킨|피자|프랜차이즈/g }
   ];
   let bestScore = 0;
   for (const item of scoreCategory) {
@@ -647,6 +993,11 @@ function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
     if (cnt > bestScore) {
       bestScore = cnt;
       category = item.cat;
+    }
+  }
+  if (np && np.naverCategory) {
+    if (/발관리|마사지|지압|경락|아로마|테라피|스파|족욕/.test(np.naverCategory)) {
+      category = '마사지/발관리/힐링테라피';
     }
   }
 
@@ -752,18 +1103,38 @@ function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
 
     const extractedSearchKws = uniq([
       cleanBrand,
+      ...(np && np.naverCategory && detectedAddress
+        ? [
+            `${detectedAddress.split(/\s+/).slice(0, 2).join(' ')} ${category === '마사지/발관리/힐링테라피' ? '마사지' : np.naverCategory}`,
+            ...(np.subways || []).slice(0, 1).map(sw => `${sw.replace(/\s*\d+호선/g, '').trim()} ${category === '마사지/발관리/힐링테라피' ? '마사지' : np.naverCategory}`),
+            `${detectedAddress.split(/\s+/).slice(0, 2).join(' ')} ${np.naverCategory}`
+          ]
+        : []),
       ...kwList,
-      ...ld.offerings.map(o => o.replace(/\([^)]*\)/g, '').trim()).filter(o => o.length >= 2 && o.length <= 20),
-      ...cleanProductsList.map(p => p.replace(/\([^)]*\)/g, '').trim()).filter(p => p.length >= 2 && p.length <= 20)
+      ...ld.offerings.map(o => o.replace(/\([^)]*\)/g, '').replace(/\/.*$/, '').trim()).filter(o => o.length >= 2 && o.length <= 20),
+      ...cleanProductsList.map(p => p.replace(/\([^)]*\)/g, '').replace(/\/.*$/, '').trim()).filter(p => p.length >= 2 && p.length <= 20)
     ]).slice(0, 10);
 
+    const reviewInsightsObj = (np && np.reviewInsights) || summarizeReviewInsights(snapshot && snapshot.webReviews || [], []);
+    const reviewInsightsText = [
+      reviewInsightsObj.praises.length ? `고객 주요 만족 포인트: ${reviewInsightsObj.praises.join(', ')}` : '',
+      reviewInsightsObj.painPoints.length ? `리뷰 기반 개선 기회: ${reviewInsightsObj.painPoints.join(', ')}` : ''
+    ].filter(Boolean).join(' | ');
+
+    const enrichedStrengths = (np && reviewInsightsObj.praises.length)
+      ? `${strengths}${np.parkingDesc ? ` / 주차: ${np.parkingDesc}` : ''}${reviewInsightsObj.praises.length ? ` / 리뷰 검증 강점: ${reviewInsightsObj.praises.slice(0, 3).join('·')}` : ''}`.slice(0, 320)
+      : strengths;
+
     return {
-      brand: cleanBrand,
+      brand: (np && np.name) || cleanBrand,
       category,
-      region,
+      region: (np && np.subways && np.subways.length && detectedAddress)
+        ? `${detectedAddress} (${np.subways[0]})`
+        : region,
       products,
-      strengths,
+      strengths: enrichedStrengths,
       targetAudience,
+      reviewInsights: reviewInsightsText,
       searchKeywords: extractedSearchKws,
       sourceType,
       evidence: {
@@ -775,13 +1146,28 @@ function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
         headingsCount: headings.length,
         sampleHeadings: headings.slice(0, 5),
         jsonLdTypes: ld.types,
-        detectedAddress
+        detectedAddress,
+        naverCategory: (np && np.naverCategory) || '',
+        menusCount: (np && np.menusCount) || 0,
+        visitorReviewsTotal: (np && np.visitorReviewsTotal) || (snapshot && snapshot.webReviews ? snapshot.webReviews.length : 0),
+        blogReviewsTotal: (np && np.blogReviewsTotal) || 0,
+        parkingDesc: (np && np.parkingDesc) || '',
+        subways: (np && np.subways) || [],
+        reviewPraises: reviewInsightsObj.praises,
+        reviewPainPoints: reviewInsightsObj.painPoints,
+        sampleVisitorReviews: (np && np.visitorReviews ? np.visitorReviews.slice(0, 3).map(r => r.body.slice(0, 90)) : []),
+        sampleBlogTitles: (np && np.blogReviews ? np.blogReviews.slice(0, 3).map(b => b.title) : [])
       }
     };
   }
 
   // 4. 외부 링크 수집 차단/실패 또는 링크 미입력 시: 투명하게 추정치임을 밝히며 업종 기본값 제공
   const presets = {
+    '마사지/발관리/힐링테라피': {
+      products: `${cleanBrand} 발관리·종아리 순환 케어, 목·어깨·후면 집중 관리, 건식·아로마 전신 피로회복 코스 및 회원권`,
+      strengths: `실력파 관리사의 부위별 맞춤 피로회복 관리, 프라이빗하고 쾌적한 힐링 공간, 역세권 접근성·주차 및 합리적 회원가`,
+      targetAudience: `지역: ${region} 인근 직장인·거주민 | 성별·연령: 20~50대 남녀(야근 직장인·커플 데이트·가족 힐링·건전한 회식) | 관심사: 목·어깨·하체 피로회복, 족욕·수기관리, 재방문 단골 후기`
+    },
     '외식/카페/프랜차이즈': {
       products: `${cleanBrand} 대표 시그니처 메뉴, 모임·가족용 세트 메뉴 및 계절 특선 라인업`,
       strengths: `신선한 원재료와 전문적인 조리·서비스 퀄리티, 쾌적한 매장 분위기 및 ${sourceType} 예약 편의성`,
@@ -1279,7 +1665,11 @@ function clientIp(req) {
   return remote || 'unknown';
 }
 
-const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+const DEFAULT_ALLOWED_ORIGINS = ['https://marketingmap.co.kr', 'https://www.marketingmap.co.kr', 'https://inewscom100454-spec.github.io', 'http://localhost:3000', 'http://127.0.0.1:3000'];
+const ALLOWED_ORIGINS = Array.from(new Set([
+  ...DEFAULT_ALLOWED_ORIGINS,
+  ...String(process.env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
+]));
 function allowedCorsOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return '';
@@ -1916,7 +2306,7 @@ const server = http.createServer(async (req, res) => {
         url: normalizedUrl,
         snapshot: {
           ...snapshot,
-          text: [pastedText, (snapshot.headings || []).join(' / '), snapshot.text].filter(Boolean).join('\n').slice(0, 2200)
+          text: [pastedText ? `[사용자 추가 입력 소개·메뉴·리뷰]\n${pastedText}` : '', snapshot.text, (snapshot.headings || []).join(' / ')].filter(Boolean).join('\n\n').slice(0, 5500)
         }
       });
 
@@ -1949,6 +2339,7 @@ const server = http.createServer(async (req, res) => {
         products: (analysis && analysis.products) || localFallback.products,
         strengths: (analysis && analysis.strengths) || localFallback.strengths,
         targetAudience: (analysis && analysis.targetAudience) || localFallback.targetAudience,
+        reviewInsights: (analysis && analysis.reviewInsights) || localFallback.reviewInsights || '',
         searchKeywords: aiKws.length >= 5 ? aiKws : (localFallback.searchKeywords || []),
         sourceType: snapshot.sourceType || localFallback.sourceType,
         fetched: Boolean(snapshot.fetched),
