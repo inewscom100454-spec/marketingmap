@@ -5272,10 +5272,15 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     });
   }
 
+  function format3TaiHtml(str) {
+    return escapeHtml(str).replace(/3TAI/g, '3<sup class="tai-sup">T</sup>AI');
+  }
+
   function formatSupportBubbleHtml(rawText) {
     const safe = escapeHtml(String(rawText || '').trim());
     return safe
       .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/3TAI/g, '3<sup class="tai-sup">T</sup>AI')
       .replace(/\n/g, '<br>');
   }
 
@@ -5763,11 +5768,11 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
             <span class="design-b-corner-label">PARTNER</span>
             <div class="design-b-card-inner">
               <div class="design-b-top-row">
-                <span class="design-b-cat-pill">${escapeHtml(p.category)}</span>
+                <span class="design-b-cat-pill">${format3TaiHtml(p.category)}</span>
               </div>
               <h4 class="design-b-title">${escapeHtml(p.name)}</h4>
-              <span class="design-b-proof">${escapeHtml(p.proof || '')}</span>
-              <p class="design-b-desc">${escapeHtml(p.cardDesc)}</p>
+              <span class="design-b-proof">${format3TaiHtml(p.proof || '')}</span>
+              <p class="design-b-desc">${format3TaiHtml(p.cardDesc)}</p>
               <div class="design-b-cta-row"><span>${escapeHtml(p.cta)}</span></div>
             </div>
           </a>
@@ -5793,11 +5798,11 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
           <span class="design-b-corner-label">PARTNER</span>
           <div class="tip-left">
             <div class="tip-meta-row">
-              <span class="tip-cat-badge">${escapeHtml(p.category)}</span>
-              <span class="tip-proof-text">${escapeHtml(p.proof || '')}</span>
+              <span class="tip-cat-badge">${format3TaiHtml(p.category)}</span>
+              <span class="tip-proof-text">${format3TaiHtml(p.proof || '')}</span>
             </div>
             <h5 class="tip-title">${escapeHtml(p.name)}</h5>
-            <p class="tip-context-copy">${escapeHtml(p.tabContextCopy || p.cardDesc)}</p>
+            <p class="tip-context-copy">${format3TaiHtml(p.tabContextCopy || p.cardDesc)}</p>
           </div>
           <span class="tip-cta-pill">${escapeHtml(p.cta)}</span>
         </a>
@@ -5828,11 +5833,11 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
             <span class="design-b-corner-label">PARTNER</span>
             <div class="design-b-card-inner">
               <div class="design-b-top-row">
-                <span class="design-b-cat-pill">${escapeHtml(p.category)}</span>
+                <span class="design-b-cat-pill">${format3TaiHtml(p.category)}</span>
               </div>
               <h4 class="design-b-title">${escapeHtml(p.name)}</h4>
-              <span class="design-b-proof">${escapeHtml(p.proof || '')}</span>
-              <p class="design-b-desc">${escapeHtml(p.cardDesc)}</p>
+              <span class="design-b-proof">${format3TaiHtml(p.proof || '')}</span>
+              <p class="design-b-desc">${format3TaiHtml(p.cardDesc)}</p>
               <div class="design-b-cta-row"><span>${escapeHtml(p.cta)}</span></div>
             </div>
           </a>
@@ -5877,9 +5882,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         ribbonThumb.src = p.image;
         ribbonThumb.alt = p.name;
       }
-      if (catBadge) catBadge.textContent = p.category;
+      if (catBadge) catBadge.innerHTML = format3TaiHtml(p.category);
       brandNameEl.textContent = p.name;
-      copyEl.textContent = p.ribbonCopy;
+      copyEl.innerHTML = format3TaiHtml(p.ribbonCopy);
 
       [mainLink, ctaBtn].forEach((el) => {
         if (!el) return;

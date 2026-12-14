@@ -9588,15 +9588,14 @@ code, pre {
 }
 
 .roadmap-3tai-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-block;
   background: #ff6b00;
   color: #ffffff;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  padding: 3px 9px;
+  line-height: 1.35;
+  padding: 4px 10px 3px;
   border-radius: 6px;
   flex-shrink: 0;
 }
@@ -9681,6 +9680,186 @@ code, pre {
   font-size: 13px;
   font-weight: 700;
   user-select: none;
+}
+
+/* Superscript T for 3TAI (3^T AI) */
+.tai-sup {
+  font-size: 0.68em;
+  font-weight: 800;
+  vertical-align: baseline;
+  position: relative;
+  top: -0.38em;
+  line-height: 0;
+  margin: 0 0.03em;
+}
+
+/* Waiting Screen 3TAI Philosophy Editorial Box (Dark Theme) */
+.roadmap-3tai-story {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.11);
+  text-align: left;
+}
+
+.roadmap-3tai-story-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.r3-story-label {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ff9c54;
+  letter-spacing: -0.01em;
+}
+
+.roadmap-3tai-story p {
+  font-size: 13.2px !important;
+  line-height: 1.68 !important;
+  color: #d4d4d8 !important;
+  margin: 0 !important;
+  text-align: left !important;
+  word-break: keep-all;
+}
+
+.roadmap-3tai-story strong {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.roadmap-3tai-life-quote {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 3px solid #ff6b00;
+  border-radius: 9px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.roadmap-3tai-book-ref {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 12.6px;
+  line-height: 1.5;
+  color: #e4e4e7;
+}
+
+.r3-book-tag {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 107, 0, 0.2);
+  border: 1px solid rgba(255, 107, 0, 0.4);
+  color: #ffb074;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* Tab 2 (Light Theme) 3TAI Manifesto Card */
+.seo-3tai-manifesto {
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.seo-3tai-manifesto-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.seo-3tai-pill {
+  background: #18181b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+
+.seo-3tai-manifesto-head strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #111113;
+}
+
+.seo-3tai-manifesto-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seo-3tai-manifesto-body p {
+  font-size: 14.2px;
+  line-height: 1.72;
+  color: #3f3f46;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.seo-3tai-manifesto-body strong {
+  color: #18181b;
+}
+
+.seo-3tai-life-box {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-left: 3.5px solid #ff6b00;
+  border-radius: 9px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seo-3tai-life-box p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #27272a;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.seo-3tai-book-note {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px dashed #e4e4e7;
+  font-size: 13.5px;
+  color: #3f3f46;
+}
+
+.seo-3tai-book-badge {
+  background: #fff4ec;
+  border: 1px solid #ffd9bd;
+  color: #e05a00;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 @media (max-width: 720px) {
