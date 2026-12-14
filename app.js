@@ -225,9 +225,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const configured = (typeof window !== 'undefined' && window.MARKETINGMAP_API_BASE)
         || localStorage.getItem('mm_api_base')
         || '';
-      return String(configured || '').trim().replace(/\/+$/, '');
+      if (configured) return String(configured).trim().replace(/\/+$/, '');
+      const host = (typeof window !== 'undefined' && window.location && window.location.hostname) || '';
+      if (host === 'localhost' || host === '127.0.0.1' || /\.vercel\.app$/i.test(host)) {
+        return '';
+      }
+      return 'https://marketingmap.vercel.app';
     } catch (e) {
-      return '';
+      return 'https://marketingmap.vercel.app';
     }
   }
 
@@ -5582,7 +5587,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
     // 1. 백엔드 /api/chat 엔드포인트 호출 (.env API 키 연동)
     try {
-      const resp = await fetch('/api/chat', {
+      const resp = await fetch(`${getApiBaseUrl()}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
