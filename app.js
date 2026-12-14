@@ -5357,7 +5357,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     }
 
     if (/제휴|도입|다점포|프랜차이즈|대행사|엔터프라이즈|협업|파트너|배너|입점/.test(qLower)) {
-      return `**다점포 · 기업 제휴 및 파트너 배너 입점 안내**입니다.\n\n- **프랜차이즈 · 대행사 B2B 도입**: 가맹점별 지역 키워드 및 전략 일괄 설계, 브랜드 전용 프롬프트 튜닝, 다중 클라이언트 보관함을 맞춤형으로 지원합니다.\n- **공식 파트너 배너 입점**: 고려대학교 AI온라인마케팅과정, 1프로카페, 1프로마켓, 이영현 교수, 러브리타투와 함께 마케팅맵 상단 롤링 배너·추천 파트너 영역 입점이 가능합니다.\n\n희망하시는 브랜드명과 연락처를 채팅으로 남겨주시거나 **inewscom100454@gmail.com**으로 문의 주시면 담당팀이 신속히 안내해 드리겠습니다.`;
+      return `**다점포 · 기업 제휴 및 파트너 배너 입점 안내**입니다.\n\n- **프랜차이즈 · 대행사 B2B 도입**: 가맹점별 지역 키워드 및 전략 일괄 설계, 브랜드 전용 프롬프트 튜닝, 다중 클라이언트 보관함을 맞춤형으로 지원합니다.\n- **공식 파트너 배너 입점**: 고려대학교 AI온라인마케팅과정, 1프로카페, 1프로마켓, 이영현 교수, 러브리타투, 『동두천 장미미용실』과 함께 마케팅맵 상단 롤링 배너·추천 파트너 영역 입점이 가능합니다.\n\n희망하시는 브랜드명과 연락처를 채팅으로 남겨주시거나 **inewscom100454@gmail.com**으로 문의 주시면 담당팀이 신속히 안내해 드리겠습니다.`;
     }
 
     if (/플레이스|스마트플레이스|지도|상위\s*노출|순위|영수증\s*리뷰|seo/.test(qLower)) {
@@ -5683,6 +5683,20 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       cta: '주문제작 · 상품 보기 ↗',
       accent: '#9333ea',
       url: 'https://m.lovelytattoo.co.kr/'
+    },
+    {
+      id: 'dongducheon-rose-salon',
+      category: '베스트셀러 · 3TAI 원전',
+      name: '동두천 장미미용실',
+      image: 'assets/partners/dongducheon_bg.jpg',
+      imgPos: 'center 48%',
+      proof: '이영현 교수 저서 · 오드리북스 · 3TAI 성공 전략 완결판',
+      ribbonCopy: '가난과 한계를 넘어 예견된 기적을 만든 3TAI 전략 원전 · 자기계발 베스트셀러 『동두천 장미미용실』',
+      cardDesc: '이영현 교수의 3TAI 전략과 실행 철학을 담은 자기계발 베스트셀러. 소비자 심리와 삶의 성공 패턴을 한 권에 담았습니다.',
+      tabContextCopy: '방금 확인하신 3TAI 5단계 전략의 탄생 배경과 삶의 성공 패턴을 깊이 있게 만나보세요 — 이영현 교수의 자기계발 베스트셀러 저서 『동두천 장미미용실』.',
+      cta: '교보문고 자세히 보기 ↗',
+      accent: '#be123c',
+      url: 'https://product.kyobobook.co.kr/detail/S000212988137'
     }
   ];
 
@@ -5735,32 +5749,38 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       }
     }
 
-    // 0. Render Waiting Placeholder Partner Spotlight Zone (Design B: Full-Bleed Featured + 2x2 Full-Bleed Overlay)
+    // 0. Render Waiting Placeholder Partner Spotlight Zone (Design B: Symmetrical 2x3 Full-Bleed Grid for 6 Partners)
     if (ppzFeaturedEl && PARTNER_AD_BANNERS.length > 0) {
-      const feat = PARTNER_AD_BANNERS[0];
-      const isExt = Boolean(feat.url && /^https?:\/\//i.test(feat.url));
-      ppzFeaturedEl.innerHTML = `
-        <a class="ppz-featured-card design-b-featured" data-partner-id="${escapeHtml(feat.id)}" href="${isExt ? escapeHtml(feat.url) : '#placeholder-partner-zone'}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ''} style="--card-accent: ${escapeHtml(feat.accent)}; --img-pos: ${escapeHtml(feat.imgPos || 'center center')};">
-          <img class="design-b-bg-img" src="${escapeHtml(feat.image)}" alt="${escapeHtml(feat.name)}">
-          <span class="design-b-corner-label">PARTNER</span>
-          <div class="ppz-featured-left">
-            <div class="ppz-featured-meta">
-              <span class="ppz-featured-cat">${escapeHtml(feat.category)}</span>
+      if (PARTNER_AD_BANNERS.length % 2 === 0) {
+        ppzFeaturedEl.innerHTML = '';
+        ppzFeaturedEl.style.display = 'none';
+      } else {
+        ppzFeaturedEl.style.display = '';
+        const feat = PARTNER_AD_BANNERS[0];
+        const isExt = Boolean(feat.url && /^https?:\/\//i.test(feat.url));
+        ppzFeaturedEl.innerHTML = `
+          <a class="ppz-featured-card design-b-featured" data-partner-id="${escapeHtml(feat.id)}" href="${isExt ? escapeHtml(feat.url) : '#placeholder-partner-zone'}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ''} style="--card-accent: ${escapeHtml(feat.accent)}; --img-pos: ${escapeHtml(feat.imgPos || 'center center')};">
+            <img class="design-b-bg-img" src="${escapeHtml(feat.image)}" alt="${escapeHtml(feat.name)}">
+            <span class="design-b-corner-label">PARTNER</span>
+            <div class="ppz-featured-left">
+              <div class="ppz-featured-meta">
+                <span class="ppz-featured-cat">${format3TaiHtml(feat.category)}</span>
+              </div>
+              <h4 class="ppz-featured-title">${escapeHtml(feat.name)}</h4>
+              <span class="ppz-featured-proof">${format3TaiHtml(feat.proof || '')}</span>
+              <p class="ppz-featured-desc">${format3TaiHtml(feat.cardDesc)}</p>
             </div>
-            <h4 class="ppz-featured-title">${escapeHtml(feat.name)}</h4>
-            <span class="ppz-featured-proof">${escapeHtml(feat.proof || '')}</span>
-            <p class="ppz-featured-desc">${escapeHtml(feat.cardDesc)}</p>
-          </div>
-          <span class="ppz-featured-cta">${escapeHtml(feat.cta)}</span>
-        </a>
-      `;
-      const featCard = ppzFeaturedEl.querySelector('.ppz-featured-card');
-      if (featCard) featCard.addEventListener('click', (e) => handlePartnerClick(e, feat));
+            <span class="ppz-featured-cta">${escapeHtml(feat.cta)}</span>
+          </a>
+        `;
+        const featCard = ppzFeaturedEl.querySelector('.ppz-featured-card');
+        if (featCard) featCard.addEventListener('click', (e) => handlePartnerClick(e, feat));
+      }
     }
 
     if (ppzGridEl && PARTNER_AD_BANNERS.length > 1) {
-      const rest = PARTNER_AD_BANNERS.slice(1);
-      ppzGridEl.innerHTML = rest.map((p) => {
+      const gridItems = PARTNER_AD_BANNERS.length % 2 === 0 ? PARTNER_AD_BANNERS : PARTNER_AD_BANNERS.slice(1);
+      ppzGridEl.innerHTML = gridItems.map((p) => {
         const isExt = Boolean(p.url && /^https?:\/\//i.test(p.url));
         return `
           <a class="ppz-mini-card design-b-card" data-partner-id="${escapeHtml(p.id)}" href="${isExt ? escapeHtml(p.url) : '#placeholder-partner-zone'}"${isExt ? ' target="_blank" rel="noopener noreferrer"' : ''} style="--card-accent: ${escapeHtml(p.accent)}; --img-pos: ${escapeHtml(p.imgPos || 'center center')};">
