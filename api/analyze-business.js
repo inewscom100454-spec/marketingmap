@@ -84,6 +84,7 @@ module.exports = async function handler(req, res) {
       region: (analysis && analysis.region) || localFallback.region,
       products: (analysis && analysis.products) || localFallback.products,
       strengths: (analysis && analysis.strengths) || localFallback.strengths,
+      weaknesses: (analysis && analysis.weaknesses) || localFallback.weaknesses || '',
       targetAudience: (analysis && analysis.targetAudience) || localFallback.targetAudience,
       reviewInsights: (analysis && analysis.reviewInsights) || localFallback.reviewInsights || '',
       searchKeywords: aiKws.length >= 5 ? aiKws : (localFallback.searchKeywords || []),

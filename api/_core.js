@@ -545,6 +545,7 @@ function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
   "region": "감지된 정확한 지역 상권·역세권 또는 주력 판매 채널",
   "products": "실제 수집된 주력 상품(메뉴·코스·제품·서비스 및 가격 특징)을 구체적으로 1~2문장으로 요약",
   "strengths": "기업소개와 방문자·블로그 리뷰에서 검증된 실제 강점 및 차별점을 구체적으로 1~2문장으로 요약",
+  "weaknesses": "방문자·블로그 리뷰의 아쉬운 점, 경쟁 대비 단점, 예약·주차·가격·안내 등 보완할 부분을 구체적이고 건설적으로 1~2문장 요약",
   "targetAudience": "실제 소개글·리뷰에 나타난 타겟 고객을 지역, 성별, 나이, 방문목적·관심사 기준으로 구체적으로 1~2문장으로 요약",
   "reviewInsights": "방문자·블로그 리뷰에서 확인된 고객 핵심 만족 포인트와 마케팅에 활용할 개선·보완 인사이트 1~2문장",
   "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드와 직접 연관된 핵심 검색 키워드 10개 (각 2~18자, 문장이 아닌 실제 검색어 형태)"]
@@ -703,11 +704,15 @@ function inferBusinessAnalysisLocal({ brand, url, snapshot, pastedText = '' }) {
       ...ld.offerings.map(o => o.replace(/\([^)]*\)/g, '').replace(/\/.*$/, '').trim()).filter(o => o.length >= 2 && o.length <= 20)
     ]).slice(0, 10);
 
+    const weaknessesText = reviewInsightsObj.painPoints.length
+      ? `리뷰 기반 보완 포인트: ${reviewInsightsObj.painPoints.join(', ')} (첫 방문 고객의 불안·불편 요소를 사전 안내하고 일관된 서비스 품질 기준을 정비할 필요)`
+      : `초기 방문 고객이 가격·코스·위치·주차 정보를 한눈에 파악할 수 있도록 플레이스·홈페이지 상세 안내와 최신 실후기 콘텐츠를 보강할 필요`;
+
     return {
       brand: (np && np.name) || cleanBrand,
       category,
       region: (np && np.subways && np.subways.length && detectedAddress) ? `${detectedAddress} (${np.subways[0]})` : region,
-      products, strengths, targetAudience, reviewInsights: reviewInsightsText,
+      products, strengths, weaknesses: weaknessesText, targetAudience, reviewInsights: reviewInsightsText,
       searchKeywords: extractedSearchKws, sourceType,
       evidence: {
         fetched: Boolean(snapshot && snapshot.fetched),

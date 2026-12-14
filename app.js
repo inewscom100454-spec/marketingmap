@@ -243,6 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'input-url',
       'input-idea',
       'input-strength',
+      'input-weakness',
       'input-target',
       'input-concern',
       'input-budget',
@@ -603,6 +604,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ...menuCandidates.map(m => m.replace(/\([^)]*\)/g, '').replace(/\/.*$/, '').trim()).filter(m => m.length >= 2 && m.length <= 18)
           ];
 
+      const weaknessesText = pains.length
+        ? `리뷰·운영 보완 포인트: ${pains.join(', ')} (첫 방문 고객의 불안·불편 요소를 사전 안내하고 서비스 편차를 줄일 필요)`
+        : `신규 고객이 가격·코스·위치·주차 정보를 쉽게 확인하고 신뢰할 수 있도록 상세 안내와 최신 실후기 콘텐츠를 보강할 필요`;
+
       return {
         brand: cleanBrand,
         url: urlStr,
@@ -610,6 +615,7 @@ document.addEventListener('DOMContentLoaded', () => {
         region,
         products,
         strengths,
+        weaknesses: weaknessesText,
         targetAudience,
         reviewInsights,
         searchKeywords: uniq(baseKws).slice(0, 10),
@@ -685,6 +691,7 @@ document.addEventListener('DOMContentLoaded', () => {
       region,
       products: p.products,
       strengths: p.strengths,
+      weaknesses: `신규 고객의 첫 방문 장벽(가격·위치·주차·이용 방법)을 낮추는 사전 안내와 최신 방문자·블로그 실후기 축적 보완 필요`,
       targetAudience: p.targetAudience,
       reviewInsights: '',
       sourceType,
@@ -699,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlInput = document.getElementById('input-url');
     const ideaInput = document.getElementById('input-idea');
     const strengthInput = document.getElementById('input-strength');
+    const weaknessInput = document.getElementById('input-weakness');
     const targetInput = document.getElementById('input-target');
     const regionInput = document.getElementById('input-region');
 
@@ -782,9 +790,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (regionInput) regionInput.value = result.region || '';
     if (ideaInput) ideaInput.value = result.products || '';
     if (strengthInput) strengthInput.value = result.strengths || '';
+    if (weaknessInput) weaknessInput.value = result.weaknesses || result.reviewInsights || '';
     if (targetInput) targetInput.value = result.targetAudience || '';
 
-    [ideaInput, strengthInput, targetInput].forEach(el => {
+    [ideaInput, strengthInput, weaknessInput, targetInput].forEach(el => {
       if (!el) return;
       el.classList.remove('highlight-flash');
       void el.offsetWidth;
@@ -1526,6 +1535,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const cleanIdea = stripHtmlTags(idea) || '14일 저온숙성 통삼겹·목살 한판 & 한우 된장찌개 세트';
     const cleanUrl = stripHtmlTags(extra.url || '');
     const cleanStrength = stripHtmlTags(extra.strength || '') || '직원이 직접 구워주는 그릴링 서비스, 프라이빗 단체룸 완비 및 엄선된 원재료';
+    const cleanWeakness = stripHtmlTags(extra.weakness || '') || '';
     const cleanRegion = stripHtmlTags(region) || '서울 노원구 중계동 은행사거리 상권';
     const cleanTarget = stripHtmlTags(target) || '지역: 중계동·노원구 거주민 | 성별·연령: 30~50대 가족·직장인 | 관심사: 검증된 맛집, 쾌적한 모임 공간, 네이버 리뷰';
     const cleanConcern = stripHtmlTags(concern) || '네이버 플레이스 상위노출 및 신규 손님·단골 재방문율 상승';
@@ -1672,7 +1682,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         },
         {
           title: `이유 3. 타겟 맞춤 최적화 — '${cleanTarget.split('|')[0].trim()}'을(를) 위한 실패 없는 선택`,
-          detail: `현재 핵심 고민인 '${cleanConcern}'을(를) 정면 돌파하기 위해 첫 이용 혜택, 투명한 정보 공개, 실제 ${revWord} 검증까지 한 번에 확인하고 망설임 없이 결정할 수 있습니다.${extra.reviewInsights ? ` (실제 리뷰 분석 반영: ${stripHtmlTags(extra.reviewInsights)})` : ''}`
+          detail: `현재 핵심 고민인 '${cleanConcern}'을(를) 정면 돌파하기 위해 첫 이용 혜택, 투명한 정보 공개, 실제 ${revWord} 검증까지 한 번에 확인하고 망설임 없이 결정할 수 있습니다.${cleanWeakness ? ` 특히 보완 포인트(${cleanWeakness})를 사전 안내와 품질 체크로 선제 해결해 신뢰를 극대화합니다.` : (extra.reviewInsights ? ` (실제 리뷰 분석 반영: ${stripHtmlTags(extra.reviewInsights)})` : '')}`
         }
       ]
     };
@@ -2473,7 +2483,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 - 공식 링크(상세페이지/플레이스): ${brandLinkDisplay}
 - 업종 / 상권·채널: ${cleanCategory} / ${cleanRegion}
 - 주력 상품(메뉴/제품/서비스): ${cleanIdea}
-- 핵심 강점 및 차별점: ${cleanStrength}
+- 핵심 강점 및 차별점: ${cleanStrength}${cleanWeakness ? `\n- 단점 및 보완·개선 포인트: ${cleanWeakness}` : ''}
 - 타겟 고객: ${cleanTarget}
 - 현재 핵심 고민 & 월 예산: ${cleanConcern} / ${cleanBudget}
 - 핵심 공략 키워드 TOP 10: ${topKwList.join(', ')}
@@ -2636,6 +2646,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 감지된 업종 / 상권·채널: ${category} / ${region}
 주력 상품(메뉴/제품/서비스): ${idea}
 비즈니스 강점 및 차별점: ${extra.strength || ''}
+단점 및 보완할 부분: ${extra.weakness || '(없음)'}
 타겟 고객: ${target}
 현재 가장 시급한 고민: ${concern}
 월 마케팅 예산: ${extra.budget || ''}`;
@@ -2672,6 +2683,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 감지된 업종 / 상권·채널: ${category} / ${region}
 주력 상품(메뉴/제품/서비스): ${idea}
 비즈니스 강점 및 차별점: ${extra.strength || ''}
+단점 및 보완할 부분: ${extra.weakness || '(없음)'}
 타겟 고객: ${target}
 현재 가장 시급한 고민: ${concern}
 월 마케팅 예산: ${extra.budget || ''}`;
@@ -3266,18 +3278,20 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     // 아직 자동 분석을 실행하지 않아 기본 분석 필드가 비어 있으면 자동으로 먼저 분석 실행
     let idea = (document.getElementById('input-idea')?.value || '').trim();
     let strength = (document.getElementById('input-strength')?.value || '').trim();
+    let weakness = (document.getElementById('input-weakness')?.value || '').trim();
     let target = (document.getElementById('input-target')?.value || '').trim();
 
     if (!idea || !strength || !target) {
       await runBusinessAutoAnalysis({ silent: true });
       idea = (document.getElementById('input-idea')?.value || '').trim();
       strength = (document.getElementById('input-strength')?.value || '').trim();
+      weakness = (document.getElementById('input-weakness')?.value || '').trim();
       target = (document.getElementById('input-target')?.value || '').trim();
     }
 
     const category = getResolvedCategory();
     const region = (document.getElementById('input-region')?.value || '').trim() || '핵심 상권 · 온라인 채널';
-    const extra = { url, strength, budget, concern, searchKeywords: analyzedSearchKeywords, reviewInsights: analyzedReviewInsights };
+    const extra = { url, strength, weakness, budget, concern, searchKeywords: analyzedSearchKeywords, reviewInsights: analyzedReviewInsights };
 
     // Gating for 2nd generation: 1st generation is 100% free for guests!
     const isLoggedIn = localStorage.getItem('is_logged_in') === 'true';
@@ -3335,8 +3349,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
           // 서버 .env에 GEMINI_API_KEY가 설정되어 있으면 서버 AI 엔진으로 정밀 생성 시도
           try {
             const kwHint = analyzedSearchKeywords.length ? `\n웹페이지 추출 참고 키워드: ${analyzedSearchKeywords.join(', ')}` : '';
+            const weakHint = extra.weakness ? `\n단점 및 보완할 부분: ${extra.weakness}` : '';
             const revHint = analyzedReviewInsights ? `\n방문자·블로그 리뷰 분석 인사이트: ${analyzedReviewInsights}` : '';
-            const userPrompt = `상호명(브랜드명): ${brand}\n공식 링크: ${extra.url || '(미입력)'}\n감지된 업종 / 상권·채널: ${category} / ${region}\n주력 상품(메뉴/제품/서비스): ${idea}\n비즈니스 강점 및 차별점: ${extra.strength || ''}\n타겟 고객: ${target}\n현재 가장 시급한 고민: ${concern}\n월 마케팅 예산: ${extra.budget || ''}${revHint}${kwHint}`;
+            const userPrompt = `상호명(브랜드명): ${brand}\n공식 링크: ${extra.url || '(미입력)'}\n감지된 업종 / 상권·채널: ${category} / ${region}\n주력 상품(메뉴/제품/서비스): ${idea}\n비즈니스 강점 및 차별점: ${extra.strength || ''}${weakHint}\n타겟 고객: ${target}\n현재 가장 시급한 고민: ${concern}\n월 마케팅 예산: ${extra.budget || ''}${revHint}${kwHint}`;
             const srvResp = await fetch(`${getApiBaseUrl()}/api/generate-strategy`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
