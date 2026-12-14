@@ -2192,7 +2192,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     // -------------------------------------------------------------------------
     // TAB 6: AI 마케팅 자동화 구축 (어사이드AI · 피클 등 브라우저형 AI 기반 해당 브랜드 전용 자동화)
     // -------------------------------------------------------------------------
-    const topKwList = goldenKeywords.slice(0, 10);
+    const topKwList = (Array.isArray(keywordsTop10) ? keywordsTop10 : []).slice(0, 10);
     const primaryKw = topKwList[0] || `${shortRegion} ${mainItem}`;
     const secondaryKw = topKwList[1] || `${cleanBrand} ${mainItem}`;
     const thirdKw = topKwList[2] || `${cleanBrand} 추천`;
