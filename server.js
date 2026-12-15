@@ -2366,42 +2366,40 @@ const server = http.createServer(async (req, res) => {
   if (reqPath === '/api/generate-strategy' && req.method === 'POST') {
     try {
       const envGeminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
-      const envOpenaiKey = (process.env.OPENAI_API_KEY || '').trim();
-      if (!envGeminiKey && !envOpenaiKey) {
+      if (!envGeminiKey) {
         return sendJson(res, 200, { ok: false, reason: 'no_server_key' });
       }
       const body = await parseRequestBody(req);
-      const schemaPrompt = String(body.schemaPrompt || '').slice(0, 12000);
-      const userPrompt = String(body.userPrompt || '').slice(0, 4000);
-      if (!schemaPrompt || !userPrompt) {
-        return sendJson(res, 400, { ok: false, message: '프롬프트 정보가 부족합니다.' });
+      const brand = String(body.brand || '').trim().slice(0, 120);
+      if (!brand) {
+        return sendJson(res, 400, { ok: false, reason: 'missing_brand', message: '상호명(브랜드명)을 입력해 주세요.' });
       }
-
-      if (envGeminiKey) {
-        const targetModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
-        const base = (process.env.GEMINI_API_BASE || GEMINI_API_BASE).replace(/\/+$/, '');
-        const url = `${base}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(envGeminiKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: schemaPrompt + '\n\n' + userPrompt }] }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.35, maxOutputTokens: 8192 }
-          }),
-          signal: AbortSignal.timeout(35000)
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          const txt = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
-          const parsed = parseAnalyzeJson(txt);
-          if (parsed) {
-            return sendJson(res, 200, { ok: true, provider: 'gemini', model: targetModel, data: parsed });
-          }
+      const coreApi = require('./api/_core');
+      const userPrompt = coreApi.buildServerStrategyUserPrompt(body);
+      const targetModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+      const base = (process.env.GEMINI_API_BASE || GEMINI_API_BASE).replace(/\/+$/, '');
+      const url = `${base}/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(envGeminiKey)}`;
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: coreApi.STRATEGY_SYSTEM_SCHEMA_PROMPT }] },
+          contents: [{ parts: [{ text: userPrompt }] }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.3, maxOutputTokens: 8192 }
+        }),
+        signal: AbortSignal.timeout(40000)
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const txt = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
+        const parsed = coreApi.parseAnalyzeJson(txt);
+        if (parsed) {
+          return sendJson(res, 200, { ok: true, provider: 'gemini', model: targetModel, data: parsed });
         }
       }
-      return sendJson(res, 200, { ok: false, reason: 'upstream_failed' });
+      return sendJson(res, 200, { ok: false, reason: 'upstream_failed', message: 'AI 서버 응답이 지연되거나 일시적인 오류가 발생했습니다.' });
     } catch (err) {
-      return sendJson(res, 200, { ok: false, reason: 'error' });
+      return sendJson(res, 200, { ok: false, reason: 'error', message: 'AI 전략 생성 중 오류가 발생했습니다.' });
     }
   }
 

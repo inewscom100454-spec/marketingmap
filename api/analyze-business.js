@@ -3,6 +3,7 @@
 const {
   applyCors,
   getJsonBody,
+  checkRateLimit,
   fetchWebPageSnapshot,
   buildBusinessAnalyzePrompt,
   callBusinessAnalyzeGemini,
@@ -14,6 +15,13 @@ module.exports = async function handler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, message: 'Method Not Allowed' });
+  }
+
+  // IP별 호출 제한 (1시간당 30회)
+  const rl = checkRateLimit(req, 'analyze', 30, 60 * 60 * 1000);
+  if (!rl.ok) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    return res.status(429).json({ ok: false, message: '분석 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.' });
   }
 
   try {
@@ -39,11 +47,10 @@ module.exports = async function handler(req, res) {
           text: '', jsonLd: null, sourceType: '직접 입력', finalUrl: '', naverPlace: null, webReviews: []
         };
 
+    // 보안(#2): 서버 환경변수 API 키만 사용 (클라이언트 키를 서버로 전송/처리하지 않음)
     const envGeminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
     const envOpenaiKey = (process.env.OPENAI_API_KEY || '').trim();
-    const preferredProvider = (process.env.AI_PROVIDER || body.clientProvider || '').toLowerCase();
-    const clientApiKey = String(body.clientApiKey || '').trim();
-    const clientModel = String(body.clientModel || '').trim();
+    const preferredProvider = (process.env.AI_PROVIDER || '').toLowerCase();
 
     let analysis = null;
     const llmPrompt = buildBusinessAnalyzePrompt({
@@ -63,13 +70,6 @@ module.exports = async function handler(req, res) {
     }
     if (!analysis && envOpenaiKey) {
       analysis = await callBusinessAnalyzeOpenAI({ apiKey: envOpenaiKey, model: process.env.OPENAI_MODEL, prompt: llmPrompt }).catch(() => null);
-    }
-    if (!analysis && clientApiKey) {
-      if (preferredProvider === 'openai') {
-        analysis = await callBusinessAnalyzeOpenAI({ apiKey: clientApiKey, model: clientModel, prompt: llmPrompt }).catch(() => null);
-      } else {
-        analysis = await callBusinessAnalyzeGemini({ apiKey: clientApiKey, model: clientModel, prompt: llmPrompt }).catch(() => null);
-      }
     }
 
     const localFallback = inferBusinessAnalysisLocal({ brand, url: normalizedUrl, snapshot, pastedText });

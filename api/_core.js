@@ -37,6 +37,33 @@ function getJsonBody(req) {
   return {};
 }
 
+// --- 간단한 인메모리 IP Rate Limiter (서버리스 인스턴스당 남용 방지) ---
+const rateBuckets = new Map();
+function getClientIp(req) {
+  const xff = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim();
+  const realIp = String((req.headers && req.headers['x-real-ip']) || '').trim();
+  return xff || realIp || (req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function checkRateLimit(req, bucketName, maxRequests, windowMs) {
+  const key = `${bucketName}:${getClientIp(req)}`;
+  const now = Date.now();
+  const prev = (rateBuckets.get(key) || []).filter(ts => now - ts < windowMs);
+  if (prev.length >= maxRequests) {
+    rateBuckets.set(key, prev);
+    const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - prev[0])) / 1000));
+    return { ok: false, retryAfterSec };
+  }
+  prev.push(now);
+  rateBuckets.set(key, prev);
+  if (rateBuckets.size > 2000) {
+    for (const [k, v] of rateBuckets) {
+      if (!v.length || now - v[v.length - 1] > windowMs) rateBuckets.delete(k);
+    }
+  }
+  return { ok: true, retryAfterSec: 0 };
+}
+
 function isSafeExternalUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
@@ -525,14 +552,18 @@ function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
 
   return `너는 대한민국 최고의 마케팅 리서치 애널리스트다. 아래 브랜드명과 링크(기업소개·제품/메뉴·방문자 리뷰·블로그 리뷰·댓글)에서 수집된 실제 정보를 깊이 분석해 마케팅에 꼭 필요한 기본 분석을 한국어 JSON으로만 반환해라.
 
-[중요 분류 규칙]
-- 발관리·마사지·풋샵·족욕·아로마·스웨디시·타이·스포츠마사지·경락·지압·림프·피로회복·힐링테라피 샵은 절대 '뷰티/에스테틱/웰니스'로 분류하지 말고 반드시 '마사지/발관리/힐링테라피'로 분류해라. (네일·헤어·피부관리·에스테틱과 완전히 결이 다르다.)
-- 수집된 실제 기업소개, 대표 메뉴/가격, 방문자 리뷰, 블로그 리뷰의 구체적 내용(예: 실제 코스명, 가격, 위치·역세권, 고객이 칭찬한 강점, 실제 방문 목적)을 최우선으로 반영하고, 가격 숫자(예: 60,000원 = 6만 원대)의 자릿수를 절대 오기하지 마라.
+[중요 사실 검증 및 분류 규칙 — 반드시 준수]
+1. 발관리·마사지·풋샵·족욕·아로마·스웨디시·타이·스포츠마사지·경락·지압·림프·피로회복·힐링테라피 샵은 절대 '뷰티/에스테틱/웰니스'로 분류하지 말고 반드시 '마사지/발관리/힐링테라피'로 분류해라.
+2. 입력·수집 데이터에 없는 사실(예: 조기 품절, 좌석 협소, 마니아 호평, 수상 이력, 특정 재료·공정, 미입력 지역명)은 절대 지어내지 마라.
+3. 페이지 수집이 불가하거나 정보가 부족한 항목은 추측 대신 '[확인 필요]' 표시를 붙여 보수적으로 작성해라.
+4. 최상급·과장 표현('최고급', '독보적', '극상의', '국내 유일' 등)은 수집된 원문에 명시된 경우 외에는 쓰지 마라.
+5. 가격 숫자(예: 60,000원 = 6만 원대)의 자릿수를 절대 오기하지 마라.
 
 [입력 정보]
 - 상호명(브랜드명): ${brand || '(미입력)'}
 - 입력 링크: ${url || '(미입력)'}
 - 링크 채널 유형: ${snapshot.sourceType || '직접 입력'}
+- 실제 웹페이지 수집 여부: ${snapshot.fetched ? '수집 성공' : '수집 불가 (입력 텍스트·상호명만 참고)'}
 - 수집된 페이지 제목: ${snapshot.title || '(수집 불가)'}
 - 수집된 페이지 설명: ${snapshot.description || '(수집 불가)'}
 - 수집된 키워드: ${snapshot.keywords || '(없음)'}${npSummary}${webRevSnippet}
@@ -542,13 +573,13 @@ function buildBusinessAnalyzePrompt({ brand, url, snapshot }) {
 반드시 아래 JSON 스키마만 출력해라 (마크다운 코드블록 없이 순수 JSON):
 {
   "category": "외식/카페/프랜차이즈 | 마사지/발관리/힐링테라피 | 병의원/헬스케어/약국 | 부동산/건설/인테리어 | 제조/유통/B2B산업 | 이커머스/브랜드/유통 | 뷰티/에스테틱/웰니스 | 교육/학원/스포츠/문화 | 전문서비스/컨설팅/IT 중 가장 적합한 1개",
-  "region": "감지된 정확한 지역 상권·역세권 또는 주력 판매 채널",
-  "products": "실제 수집된 주력 상품(메뉴·코스·제품·서비스 및 가격 특징)을 구체적으로 1~2문장으로 요약",
-  "strengths": "기업소개와 방문자·블로그 리뷰에서 검증된 실제 강점 및 차별점을 구체적으로 1~2문장으로 요약",
-  "weaknesses": "방문자·블로그 리뷰의 아쉬운 점, 경쟁 대비 단점, 예약·주차·가격·안내 등 보완할 부분을 구체적이고 건설적으로 1~2문장 요약",
-  "targetAudience": "실제 소개글·리뷰에 나타난 타겟 고객을 지역, 성별, 나이, 방문목적·관심사 기준으로 구체적으로 1~2문장으로 요약",
-  "reviewInsights": "방문자·블로그 리뷰에서 확인된 고객 핵심 만족 포인트와 마케팅에 활용할 개선·보완 인사이트 1~2문장",
-  "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드와 직접 연관된 핵심 검색 키워드 10개 (각 2~18자, 문장이 아닌 실제 검색어 형태)"]
+  "region": "감지된 정확한 지역 상권·역세권 또는 주력 판매 채널 (입력·수집에 지역 정보가 없으면 '지역 정보 [확인 필요]'로 표기)",
+  "products": "실제 수집된 주력 상품(메뉴·코스·제품·서비스 및 가격 특징)을 사실 기반으로 1~2문장 요약 (미확인 시 [확인 필요] 표기)",
+  "strengths": "기업소개와 방문자·블로그 리뷰에서 확인된 강점·차별점을 과장 없이 1~2문장 요약 (미확인 시 [확인 필요] 표기)",
+  "weaknesses": "방문자·블로그 리뷰의 아쉬운 점 또는 정보 부족·예약·안내 등 보완할 부분을 사실 기반으로 1~2문장 요약",
+  "targetAudience": "실제 소개글·리뷰에 나타난 타겟 고객을 지역, 연령, 방문목적·관심사 기준으로 1~2문장 요약",
+  "reviewInsights": "방문자·블로그 리뷰에서 확인된 고객 만족 포인트와 보완 인사이트 (리뷰 미수집 시 '수집된 리뷰 없음 — 플레이스·블로그 실후기 보강 필요')",
+  "searchKeywords": ["실제 잠재고객이 네이버·구글 검색창에 입력할 이 브랜드 연관 추천 후보 검색어 10개 (미입력 지역명 임의 생성 금지, 각 2~18자)"]
 }`;
 }
 
@@ -557,8 +588,130 @@ function parseAnalyzeJson(rawText) {
   if (cleaned.startsWith('```json')) cleaned = cleaned.slice(7);
   else if (cleaned.startsWith('```')) cleaned = cleaned.slice(3);
   if (cleaned.endsWith('```')) cleaned = cleaned.slice(0, -3);
-  const parsed = JSON.parse(cleaned.trim());
-  return (parsed && typeof parsed === 'object') ? parsed : null;
+  cleaned = cleaned.trim();
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (parsed && typeof parsed === 'object') return parsed;
+  } catch (e) {
+    // 외곽 중괄호만 안전 추출해 1회 복구 시도
+    const first = cleaned.indexOf('{');
+    const last = cleaned.lastIndexOf('}');
+    if (first !== -1 && last > first) {
+      try {
+        const parsed = JSON.parse(cleaned.slice(first, last + 1));
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch (e2) { /* fall through */ }
+    }
+  }
+  return null;
+}
+
+// --- 서버 고정 전략 생성 스키마 프롬프트 (브라우저 전송 프롬프트 차단 · #1, #5, #6, #9, #10, #11, #12 해결) ---
+const STRATEGY_SYSTEM_SCHEMA_PROMPT = `너는 마케팅 컨설턴트 이영현 교수의 30년 실전 노하우와 3TAI 5단계 전략을 바탕으로 맞춤형 마케팅 설계도를 작성하는 AI 비서 '오드리(Audrey)'다.
+
+[절대 준수 규칙 — 위반 금지]
+1. 사실 기반 작성 (할루시네이션 금지): 입력에 없는 사실(재료, 발효/제조 공정, 수상 이력, 입소문/평판, 조기 품절, 좌석 수, 미입력 지역명 등)은 절대 지어내지 마라. 확인이 필요한 세부 정보(정확한 가격, 주소, 영업시간, 대표 경력 등)는 반드시 '[확인 필요]'로 표기하라.
+2. 과장·최상급 금지: '최고급', '독보적', '극상의', '국내 유일', '완벽한', '무조건' 같은 과장·최상급 표현을 사용하지 마라. (의료·식품·건강기능식품 업종은 관련 법령을 준수해 팩트 중심으로만 작성)
+3. 고민·월 예산 전 항목 반영: 입력된 '현재 가장 시급한 고민'과 '월 마케팅 예산'을 브랜드 스토리·검색 포털·플레이스 최적화·AEO/GEO·인플루언서·자동화 모든 항목의 실행 방법과 비용 배분에 구체적으로 반영하라.
+4. 광고 표시 의무(공정위 규정) 필수 안내: 리뷰 이벤트, 할인 혜택 후기, 블로그 체험단, 인플루언서·PPL을 제안할 때는 반드시 "경제적 이해관계(광고·협찬·혜택 제공 사실) 표시 의무"를 함께 안내하라.
+5. 3TAI 5단계 정확한 정의 고정:
+   - 1단계 계기(Trigger): 소비자가 SNS·콘텐츠 등에서 처음 관심을 갖는 계기
+   - 2단계 목표(Target): 해결할 목표 의식이 생겨 검색포털·AI에 검색하고 질문하는 단계
+   - 3단계 생각(Thinking): 검색포털·AI·리뷰를 동원해 브랜드를 비교하고 검증하는 단계
+   - 4단계 실행(Action): 확보한 정보를 바탕으로 실제 구매·예약에 이르는 단계
+   - 5단계 자기성찰(Introspection): 구매 후 만족도에 따라 추천 리뷰(선플)나 악플로 표출하는 단계
+6. 정확한 배열 개수 엄수:
+   - brand_story.sections: 정확히 4개
+   - seo_marketing.visit_reasons.reasons: 정확히 3개
+   - seo_marketing.golden_keywords: 정확히 10개 (미입력 지역명 추측 금지, 실제 검색 후보어 형태)
+   - seo_marketing.place_optimization: 정확히 5개 (step "01"~"05")
+   - seo_marketing.conversion_funnel: 정확히 5개 (3TAI 1~5단계)
+   - ai_search_strategy.aeo_strategies: 정확히 5개 (num 1~5)
+   - ai_search_strategy.geo_strategies: 정확히 5개 (num 1~5)
+7. brand_story.unified_prompt는 한 문장 요청문이 아니라, [역할] / [브랜드 프로필(입력 사실 기준)] / [구성(큰 제목·소제목 4단)] / [분량·톤앤매너] / [금지사항(없는 사실·과장 금지)] 5가지 요소가 모두 갖춰진 복사 즉시 활용 가능한 완성형 프롬프트로 작성하라.
+
+출력은 마크다운 코드블록 없이 순수 JSON 오브젝트로만 반환하라:
+{
+  "brand_story": {
+    "headline": "과장 없는 브랜드 스토리 큰 제목",
+    "sections": [
+      {"heading": "1. 브랜드 시작 배경과 기준", "subheading": "소제목", "body": "입력된 사실 기반 완성 본문 (미확인 항목은 [확인 필요] 표기)"},
+      {"heading": "2. 주력 상품과 핵심 차별점", "subheading": "소제목", "body": "본문"},
+      {"heading": "3. 고객에게 드리는 약속과 보완 노력", "subheading": "소제목", "body": "입력된 단점·보완점을 신뢰 약속으로 전환한 본문"},
+      {"heading": "4. 채널별 바로 쓰는 요약 카피", "subheading": "소제목", "body": "플레이스·홈페이지·SNS용 요약 소개글"}
+    ],
+    "full_document": "큰 제목과 4개 소제목으로 정돈된 전체 문서 텍스트",
+    "unified_prompt": "[역할] ...\\n[브랜드 프로필] ...\\n[작성 구조] ...\\n[분량 및 톤] ...\\n[금지사항] ..."
+  },
+  "seo_marketing": {
+    "visit_reasons": {
+      "intro": "입력된 고민·예산·강점을 반영한 우리 브랜드를 선택해야 하는 핵심 이유 요약",
+      "reasons": [
+        {"title": "선택 이유 1", "detail": "주력 상품·강점 기반 구체 설명"},
+        {"title": "선택 이유 2", "detail": "단점·보완점 선제 해결 및 신뢰 근거"},
+        {"title": "선택 이유 3", "detail": "입력된 타겟·고민 해결 포인트"}
+      ]
+    },
+    "golden_keywords": ["추천후보1", "추천후보2", "추천후보3", "추천후보4", "추천후보5", "추천후보6", "추천후보7", "추천후보8", "추천후보9", "추천후보10"],
+    "place_optimization": [
+      {"step": "01", "title": "대표 키워드·업종 정비", "priority": "필수 1순위", "howTo": "구체 실행법(고민 반영)", "tip": "월 예산 연계 실전 팁"},
+      {"step": "02", "title": "상세 설명·찾아오는 길·주차 정비", "priority": "정확도 핵심", "howTo": "구체 실행법", "tip": "실전 팁"},
+      {"step": "03", "title": "대표 사진·메뉴/가격 투명 공개", "priority": "클릭률 상승", "howTo": "구체 실행법", "tip": "실전 팁"},
+      {"step": "04", "title": "새소식 발행·예약/알림받기 세팅", "priority": "최신성·저장수", "howTo": "구체 실행법", "tip": "실전 팁"},
+      {"step": "05", "title": "리뷰 관리·답글 운영 (광고 표시 규정 준수)", "priority": "신뢰·전환", "howTo": "리뷰 답글 및 단점 보완 대응법 (혜택 제공 리뷰 시 대가성 표시 의무 안내 포함)", "tip": "실전 팁"}
+    ],
+    "conversion_funnel": [
+      {"step": "1. 계기(Trigger) 단계 : 소비자가 SNS에서 서비스를 만날 계기", "action": "입력된 고민·월 예산을 반영한 실행 전략"},
+      {"step": "2. 목표(Target) 단계 : 포털이나 AI에 검색하고 질문하는 단계", "action": "전략"},
+      {"step": "3. 생각(Thinking) 단계 : 브랜드를 비교하고 검증하는 단계", "action": "전략"},
+      {"step": "4. 실행(Action) 단계 : 서비스를 구매·예약하는 단계", "action": "전략"},
+      {"step": "5. 자기성찰(Introspection) 단계 : 후기(선플·악플)를 작성하는 단계", "action": "전략 (혜택 제공 후기 시 공정위 경제적 이해관계 표시 의무 안내 포함)"}
+    ]
+  },
+  "ai_search_strategy": {
+    "aeo_strategies": [
+      {"num": 1, "title": "AEO 전략 1", "targetQuestion": "실제 고객 질문 1", "copyText": "결론 선제시 팩트 문답 (미확인 시 [확인 필요])", "placementTip": "적용 위치"},
+      {"num": 2, "title": "AEO 전략 2", "targetQuestion": "실제 고객 질문 2", "copyText": "문답", "placementTip": "적용 위치"},
+      {"num": 3, "title": "AEO 전략 3", "targetQuestion": "실제 고객 질문 3", "copyText": "문답", "placementTip": "적용 위치"},
+      {"num": 4, "title": "AEO 전략 4", "targetQuestion": "실제 고객 질문 4", "copyText": "문답", "placementTip": "적용 위치"},
+      {"num": 5, "title": "AEO 전략 5", "targetQuestion": "실제 고객 질문 5", "copyText": "문답", "placementTip": "적용 위치"}
+    ],
+    "geo_strategies": [
+      {"num": 1, "title": "GEO 전략 1", "scenario": "AI 추천 시나리오 1", "copyText": "사실 기반 추천 인용 문구", "citationPoint": "AI 인용 포인트"},
+      {"num": 2, "title": "GEO 전략 2", "scenario": "AI 추천 시나리오 2", "copyText": "문구", "citationPoint": "포인트"},
+      {"num": 3, "title": "GEO 전략 3", "scenario": "AI 추천 시나리오 3", "copyText": "문구", "citationPoint": "포인트"},
+      {"num": 4, "title": "GEO 전략 4", "scenario": "AI 추천 시나리오 4", "copyText": "문구", "citationPoint": "포인트"},
+      {"num": 5, "title": "GEO 전략 5", "scenario": "AI 추천 시나리오 5", "copyText": "문구", "citationPoint": "포인트"}
+    ]
+  },
+  "influencer_custom": {
+    "overview": "입력된 월 예산과 고민에 맞춘 인플루언서·체험단·PPL 우선순위 및 예산 배분 요약 (공정위 경제적 이해관계 표시 의무 준수 필수 안내 포함)",
+    "blog_tip": "블로그 체험단 실행 팁 1~2문장 (광고·협찬 표시 의무 포함)",
+    "insta_tip": "인스타그램 인플루언서 실행 팁 1~2문장",
+    "youtube_tip": "유튜버 협업 실행 팁 1~2문장",
+    "ppl_tip": "PPL·지역 협업 실행 팁 1~2문장"
+  },
+  "automation_custom_focus": "입력된 주력 상품·단점 보완점·월 예산에 맞춘 어사이드AI·피클(Pickle) 블로그/SNS 자동화 우선 적용 가이드 2문장"
+}`;
+
+function buildServerStrategyUserPrompt(input = {}) {
+  const clean = (v, max = 500) => String(v || '').replace(/[<>]/g, '').trim().slice(0, max);
+  const kws = Array.isArray(input.searchKeywords)
+    ? input.searchKeywords.map(k => clean(k, 30)).filter(Boolean).slice(0, 10)
+    : [];
+  return [
+    `상호명(브랜드명): ${clean(input.brand, 120) || '(미입력)'}`,
+    `공식 링크: ${clean(input.url, 400) || '(미입력)'}`,
+    `감지된 업종 / 상권·채널: ${clean(input.category, 80) || '(미입력)'} / ${clean(input.region, 140) || '지역 정보 [확인 필요]'}`,
+    `주력 상품(메뉴/제품/서비스): ${clean(input.idea, 400) || '(미입력)'}`,
+    `비즈니스 강점 및 차별점: ${clean(input.strength, 400) || '(미입력)'}`,
+    `단점 및 보완할 부분: ${clean(input.weakness, 400) || '(미입력)'}`,
+    `타겟 고객: ${clean(input.target, 350) || '(미입력)'}`,
+    `현재 가장 시급한 고민: ${clean(input.concern, 300) || '(미입력)'}`,
+    `월 마케팅 예산: ${clean(input.budget, 120) || '(미입력)'}`,
+    input.reviewInsights ? `방문자·블로그 리뷰 분석 인사이트: ${clean(input.reviewInsights, 400)}` : '',
+    kws.length ? `웹페이지·플레이스 추출 참고 키워드: ${kws.join(', ')}` : ''
+  ].filter(Boolean).join('\n');
 }
 
 async function callBusinessAnalyzeGemini({ apiKey, model, prompt }) {
@@ -750,8 +903,11 @@ module.exports = {
   OPENAI_API_BASE,
   applyCors,
   getJsonBody,
+  checkRateLimit,
   fetchWebPageSnapshot,
   buildBusinessAnalyzePrompt,
+  STRATEGY_SYSTEM_SCHEMA_PROMPT,
+  buildServerStrategyUserPrompt,
   parseAnalyzeJson,
   callBusinessAnalyzeGemini,
   callBusinessAnalyzeOpenAI,

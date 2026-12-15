@@ -498,6 +498,17 @@
             </button>
           </div>
 
+          <!-- AI Fallback Notice Banner (AI 호출 지연·실패 시 투명 안내 + 1클릭 재시도 #8) -->
+          <div id="ai-fallback-notice-banner" class="archive-full-dashboard-banner" style="display: none; background: #fff7ed; border-color: #fdba74;">
+            <div class="archive-full-banner-texts">
+              <strong style="color: #9a3412;">AI 서버 응답 지연으로 기본 맞춤 가이드(로컬 엔진)가 표시되었습니다</strong>
+              <span id="ai-fallback-notice-text" style="color: #7c2d12;">잠시 후 다시 시도하시면 실시간 Gemini AI 정밀 전략을 받아보실 수 있습니다.</span>
+            </div>
+            <div class="archive-full-banner-actions">
+              <button type="button" class="btn-archive-banner-primary" onclick="document.getElementById('btn-generate')?.click()">AI 정밀 전략 다시 생성</button>
+            </div>
+          </div>
+
           <!-- Archive Full Notice Banner (무료 보관함 3/3 가득 찼을 때 비차단 안내) -->
           <div id="archive-full-dashboard-banner" class="archive-full-dashboard-banner" style="display: none;">
             <div class="archive-full-banner-texts">
@@ -609,12 +620,13 @@
                 </div>
               </div>
 
-              <!-- 2. 핵심 공략 키워드 TOP 10 + 매출 올리는 키워드 추출 활용법 -->
+              <!-- 2. 핵심 공략 추천 후보 키워드 TOP 10 + 매출 올리는 키워드 추출 활용법 -->
               <div class="card-section">
                 <div class="section-header-action-row">
-                  <h4 class="section-title" style="margin: 0;">핵심 공략 키워드 TOP 10</h4>
+                  <h4 class="section-title" style="margin: 0;">핵심 공략 추천 후보 키워드 TOP 10</h4>
                   <button type="button" id="btn-copy-all-keywords" class="btn-secondary-xs">TOP 10 전체 복사</button>
                 </div>
+                <p class="section-desc" style="margin: 6px 0 10px;">브랜드·링크 분석 기반 <strong>추천 후보 키워드</strong>입니다. 실제 월간 검색량과 경쟁강도는 아래 <strong>네이버 검색광고 · 구글 애즈 키워드 도구</strong>에서 반드시 조회 후 최종 확정하세요.</p>
                 <div id="seo-keywords" class="keyword-chips-container">
                   <!-- 10 Keyword Chips will be generated here -->
                 </div>
@@ -867,6 +879,9 @@
                 </div>
                 <p id="influencer-overview">
                   단발성 협찬으로 끝나지 않고 <strong>검색 노출 → 신뢰 검증 → 실제 매출 전환</strong>까지 이어지는 인플루언서 마케팅 실행 가이드입니다. 각 채널별 선별 기준, 실패 없는 운영법, 바로 쓰는 섭외 DM·가이드라인 템플릿을 제공합니다.
+                </p>
+                <p style="margin-top: 8px; font-size: 12.8px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 8px 12px;">
+                  <strong>표시·광고 규정 필수 안내:</strong> 제품·서비스 무료 제공, 할인, 소정의 원고료 등 경제적 대가를 제공하고 후기·체험단·PPL을 진행할 경우, 공정거래위원회 「추천·보증 등에 관한 표시·광고 심사지침」에 따라 콘텐츠 상단·본문에 <strong>경제적 이해관계(광고·협찬·제공 사실)를 명확히 표시</strong>해야 합니다.
                 </p>
               </div>
 
@@ -1574,12 +1589,12 @@
             <p class="plan-tagline">다수 브랜드 · 시즌 캠페인 · 마케터 추천</p>
             <ul>
               <li><strong>마케팅 전략 보관함 무제한</strong> (삭제 없이 영구 보관)</li>
-              <li><strong>실시간 Gemini AI 정밀 웹분석 및 전략 고도화</strong></li>
-              <li>브랜드·시즌별 캠페인 비교 및 이력 관리</li>
+              <li><strong>다수 브랜드 · 시즌별 캠페인 통합 관리</strong></li>
+              <li>브랜드별 전략 버전 비교 및 실행 이력 관리</li>
               <li>A4 전략 리포트 PDF 무제한 출력</li>
-              <li>신규 채널 프롬프트 우선 업데이트</li>
+              <li>신규 채널 · AI 자동화 프롬프트 우선 업데이트</li>
             </ul>
-            <button class="btn-plan-select btn-hot" type="button" onclick="document.getElementById('pricing-overlay').classList.remove('active'); document.getElementById('support-chat-panel').classList.add('active');">Pro 플랜 도입 문의하기</button>
+            <button class="btn-plan-select btn-hot" type="button" onclick="document.getElementById('pricing-overlay').classList.remove('active'); document.getElementById('support-chat-panel').classList.add('active');">Pro 플랜 사전 도입 문의하기</button>
           </div>
           
           <div class="pricing-card">
@@ -1665,8 +1680,9 @@
         <h4>제2장 개인정보처리방침</h4>
         <p><strong>1. 수집하는 개인정보 항목</strong>: 회원가입 및 서비스 이용 시 대표자 성함, 이메일 주소, 상호명(브랜드명), 업종 및 상권 입력 정보를 수집합니다.</p>
         <p><strong>2. 개인정보의 수집 및 이용목적</strong>: 회원 식별, 맞춤형 AI 마케팅 전략 리포트 생성, 보관함 동기화, 고객 문의 응대 및 신규 마케팅 기능 안내에 활용됩니다.</p>
-        <p><strong>3. 개인정보의 보유 및 파기</strong>: 회원의 개인정보는 원칙적으로 회원 탈퇴 시 지체 없이 파기하며, 외부 AI API(Gemini, OpenAI) Key는 서버로 전송·저장되지 않고 사용자 브라우저에만 안전하게 보관됩니다.</p>
-        <p><strong>4. 사업자 및 개인정보 보호 문의</strong>: 한국온라인마케팅연구원 주식회사 (대표자: 이영현 · 사업자등록번호: 444-87-02868 · 주소: 서울특별시 노원구 한글비석로 444, 212호(상계동) · 이메일: inewscom100454@gmail.com)</p>
+        <p><strong>3. 개인정보의 보유 및 파기</strong>: 회원의 개인정보는 원칙적으로 회원 탈퇴 시 지체 없이 파기하며, 사용자가 직접 입력한 외부 AI API Key는 운영 서버로 전송되지 않고 사용자 브라우저 저장소에만 보관됩니다.</p>
+        <p><strong>4. 외부 AI 서비스(Google Gemini API) 데이터 전송 및 처리 고지</strong>: 비즈니스 자동 분석, 맞춤형 마케팅 전략 생성, AI 비서 오드리 상담 기능을 제공하기 위해 사용자가 입력한 상호명, 공개 웹/플레이스 링크 정보, 고민, 예산, 붙여넣은 텍스트 요약 등이 외부 생성형 AI 서비스(Google LLC의 Gemini API)로 암호화(HTTPS) 전송되어 분석 결과 생성에 활용됩니다. 주민등록번호·계좌번호·고객 실명 및 연락처 등 민감한 개인정보는 입력창에 기재하지 않도록 주의해 주세요.</p>
+        <p><strong>5. 사업자 및 개인정보 보호 문의</strong>: 한국온라인마케팅연구원 주식회사 (대표자: 이영현 · 사업자등록번호: 444-87-02868 · 주소: 서울특별시 노원구 한글비석로 444, 212호(상계동) · 이메일: inewscom100454@gmail.com)</p>
       </div>
     </div>
   </div>
@@ -1725,6 +1741,6 @@
   <script src="https://t1.kakaocdn.net/kakao_js_sdk/1.43.1/kakao.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://static.nid.naver.com/js/naveridlogin_js_sdk_2.0.2.js" charset="utf-8"></script>
-  <script src="app.js?v=20261214_09"></script>
+  <script src="app.js?v=20261215_01"></script>
 </body>
 </html>

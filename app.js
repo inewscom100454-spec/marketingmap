@@ -339,11 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const provider = localStorage.getItem('ai_provider') || 'local';
     
     const geminiKey = localStorage.getItem('gemini_api_key') || '';
-    let geminiModel = localStorage.getItem('gemini_model') || 'gemini-3.5-flash-lite';
-    if (geminiModel === 'gemini-3.5-flash' || geminiModel === 'gemini-3.5-flash-lite' || geminiModel === 'gemini-1.5-pro') {
-      geminiModel = 'gemini-3.5-flash-lite';
-      localStorage.setItem('gemini_model', geminiModel);
-    }
+    const geminiModel = localStorage.getItem('gemini_model') || 'gemini-3.5-flash-lite';
     
     const openaiKey = localStorage.getItem('openai_api_key') || '';
     const openaiModel = localStorage.getItem('openai_model') || 'gpt-4o';
@@ -750,10 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
         body: JSON.stringify({
           brand,
           url,
-          pastedText,
-          clientProvider: provider,
-          clientApiKey,
-          clientModel
+          pastedText
         })
       });
       if (resp.ok) {
@@ -2599,6 +2592,63 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
   function mergeWithLocalBlueprint(aiData, localData) {
     if (!aiData || typeof aiData !== 'object') return localData;
+    const mergeArrayPreferAi = (aiArr, localArr, targetLen, validator) => {
+      const validAi = Array.isArray(aiArr) ? aiArr.filter(validator) : [];
+      if (validAi.length >= targetLen) return validAi.slice(0, targetLen);
+      if (validAi.length === 0) return localArr;
+      const padded = [...validAi];
+      for (let i = validAi.length; i < targetLen && i < localArr.length; i++) {
+        padded.push(localArr[i]);
+      }
+      return padded;
+    };
+
+    const mergedKeywords = (() => {
+      const aiKws = (aiData.seo_marketing && Array.isArray(aiData.seo_marketing.golden_keywords))
+        ? aiData.seo_marketing.golden_keywords.map(k => String(k || '').trim()).filter(k => k.length >= 2 && k.length <= 26)
+        : [];
+      if (aiKws.length >= 10) return aiKws.slice(0, 10);
+      if (aiKws.length === 0) return localData.seo_marketing.golden_keywords;
+      const out = [...aiKws];
+      for (const lk of (localData.seo_marketing.golden_keywords || [])) {
+        if (out.length >= 10) break;
+        if (!out.includes(lk)) out.push(lk);
+      }
+      return out;
+    })();
+
+    const mergedInfluencer = (() => {
+      const base = localData.influencer_marketing;
+      const cust = aiData.influencer_custom;
+      if (!cust || typeof cust !== 'object') return base;
+      const tipMap = { blog: cust.blog_tip, insta: cust.insta_tip, youtube: cust.youtube_tip, ppl: cust.ppl_tip };
+      return {
+        overview: (cust.overview && String(cust.overview).trim().length >= 15) ? String(cust.overview).trim() : base.overview,
+        channels: (base.channels || []).map((ch) => {
+          const aiTip = tipMap[ch.key];
+          if (!aiTip || String(aiTip).trim().length < 10) return ch;
+          return {
+            ...ch,
+            guidelines: [String(aiTip).trim(), ...(ch.guidelines || [])]
+          };
+        })
+      };
+    })();
+
+    const mergedAutomation = (() => {
+      const base = localData.ai_automation;
+      if (aiData.ai_automation && Array.isArray(aiData.ai_automation.sns_pipeline) && aiData.ai_automation.master_prompt) {
+        return aiData.ai_automation;
+      }
+      const focus = String(aiData.automation_custom_focus || '').trim();
+      if (!focus || !base) return base;
+      return {
+        ...base,
+        overview_html: `${base.overview_html}<br><span style="display:inline-block;margin-top:8px;color:#18181b;"><strong>[AI 맞춤 자동화 우선 포인트]</strong> ${escapeHtml(focus)}</span>`,
+        master_prompt: `${base.master_prompt}\n\n■ 5. AI 진단 우선 적용 포인트\n- ${focus}`
+      };
+    })();
+
     return {
       brand_story: (aiData.brand_story && aiData.brand_story.unified_prompt && Array.isArray(aiData.brand_story.sections) && aiData.brand_story.sections.length >= 3)
         ? aiData.brand_story
@@ -2606,36 +2656,44 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       seo_marketing: {
         ...localData.seo_marketing,
         ...(aiData.seo_marketing || {}),
-        visit_reasons: (aiData.seo_marketing && aiData.seo_marketing.visit_reasons && Array.isArray(aiData.seo_marketing.visit_reasons.reasons))
+        visit_reasons: (aiData.seo_marketing && aiData.seo_marketing.visit_reasons && Array.isArray(aiData.seo_marketing.visit_reasons.reasons) && aiData.seo_marketing.visit_reasons.reasons.length >= 2)
           ? aiData.seo_marketing.visit_reasons
           : localData.seo_marketing.visit_reasons,
-        golden_keywords: (aiData.seo_marketing && Array.isArray(aiData.seo_marketing.golden_keywords) && aiData.seo_marketing.golden_keywords.length >= 10)
-          ? aiData.seo_marketing.golden_keywords.slice(0, 10)
-          : localData.seo_marketing.golden_keywords,
-        place_optimization: (aiData.seo_marketing && Array.isArray(aiData.seo_marketing.place_optimization) && aiData.seo_marketing.place_optimization.length >= 4)
-          ? aiData.seo_marketing.place_optimization
-          : localData.seo_marketing.place_optimization,
+        golden_keywords: mergedKeywords,
+        place_optimization: mergeArrayPreferAi(
+          aiData.seo_marketing && aiData.seo_marketing.place_optimization,
+          localData.seo_marketing.place_optimization,
+          5,
+          (item) => item && item.title && item.howTo
+        ).map((item, idx) => ({ ...item, step: String(idx + 1).padStart(2, '0') })),
         keyword_ad_strategy: (aiData.seo_marketing && Array.isArray(aiData.seo_marketing.keyword_ad_strategy) && aiData.seo_marketing.keyword_ad_strategy.length >= 3)
           ? aiData.seo_marketing.keyword_ad_strategy.slice(0, 3)
           : localData.seo_marketing.keyword_ad_strategy,
-        conversion_funnel: (aiData.seo_marketing && Array.isArray(aiData.seo_marketing.conversion_funnel) && aiData.seo_marketing.conversion_funnel.length === 5)
-          ? aiData.seo_marketing.conversion_funnel
-          : localData.seo_marketing.conversion_funnel
+        conversion_funnel: mergeArrayPreferAi(
+          aiData.seo_marketing && aiData.seo_marketing.conversion_funnel,
+          localData.seo_marketing.conversion_funnel,
+          5,
+          (item) => item && item.step && item.action
+        )
       },
       ai_search_strategy: {
-        aeo_strategies: (aiData.ai_search_strategy && Array.isArray(aiData.ai_search_strategy.aeo_strategies) && aiData.ai_search_strategy.aeo_strategies.length >= 5)
-          ? aiData.ai_search_strategy.aeo_strategies.slice(0, 5)
-          : localData.ai_search_strategy.aeo_strategies,
-        geo_strategies: (aiData.ai_search_strategy && Array.isArray(aiData.ai_search_strategy.geo_strategies) && aiData.ai_search_strategy.geo_strategies.length >= 5)
-          ? aiData.ai_search_strategy.geo_strategies.slice(0, 5)
-          : localData.ai_search_strategy.geo_strategies
+        aeo_strategies: mergeArrayPreferAi(
+          aiData.ai_search_strategy && aiData.ai_search_strategy.aeo_strategies,
+          localData.ai_search_strategy.aeo_strategies,
+          5,
+          (item) => item && item.title && item.copyText
+        ).map((item, idx) => ({ ...item, num: idx + 1 })),
+        geo_strategies: mergeArrayPreferAi(
+          aiData.ai_search_strategy && aiData.ai_search_strategy.geo_strategies,
+          localData.ai_search_strategy.geo_strategies,
+          5,
+          (item) => item && item.title && item.copyText
+        ).map((item, idx) => ({ ...item, num: idx + 1 }))
       },
       sns_channels: localData.sns_channels,
       sitemap_ia: localData.sitemap_ia,
-      influencer_marketing: localData.influencer_marketing,
-      ai_automation: (aiData.ai_automation && aiData.ai_automation.master_prompt)
-        ? aiData.ai_automation
-        : localData.ai_automation
+      influencer_marketing: mergedInfluencer,
+      ai_automation: mergedAutomation
     };
   }
 
@@ -3327,6 +3385,8 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       try {
         let blueprintResult = null;
 
+        let usedFallbackNotice = '';
+
         if (provider === 'gemini' && geminiKey) {
           try {
             blueprintResult = await generateWithGemini(geminiKey, geminiModel, brand, category, idea, region, target, concern, extra);
@@ -3335,6 +3395,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
             console.warn('Gemini API Error, falling back to local engine:', geminiError);
             blueprintResult = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
             engineTypeText.textContent = 'Active (Audrey Local Engine - Fallback)';
+            usedFallbackNotice = '직접 연결한 Gemini API 호출에 실패해 기본 맞춤 가이드(로컬 엔진)로 표시되었습니다.';
           }
         } else if (provider === 'openai' && openaiKey) {
           try {
@@ -3344,37 +3405,66 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
             console.warn('OpenAI API Error, falling back to local engine:', openaiError);
             blueprintResult = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
             engineTypeText.textContent = 'Active (Audrey Local Engine - Fallback)';
+            usedFallbackNotice = '직접 연결한 OpenAI API 호출에 실패해 기본 맞춤 가이드(로컬 엔진)로 표시되었습니다.';
           }
         } else {
-          // 서버 .env에 GEMINI_API_KEY가 설정되어 있으면 서버 AI 엔진으로 정밀 생성 시도
+          // 보안(#1): 프롬프트는 서버에 고정, 브라우저는 구조화된 입력값만 전송
+          let serverFailMsg = '';
           try {
-            const kwHint = analyzedSearchKeywords.length ? `\n웹페이지 추출 참고 키워드: ${analyzedSearchKeywords.join(', ')}` : '';
-            const weakHint = extra.weakness ? `\n단점 및 보완할 부분: ${extra.weakness}` : '';
-            const revHint = analyzedReviewInsights ? `\n방문자·블로그 리뷰 분석 인사이트: ${analyzedReviewInsights}` : '';
-            const userPrompt = `상호명(브랜드명): ${brand}\n공식 링크: ${extra.url || '(미입력)'}\n감지된 업종 / 상권·채널: ${category} / ${region}\n주력 상품(메뉴/제품/서비스): ${idea}\n비즈니스 강점 및 차별점: ${extra.strength || ''}${weakHint}\n타겟 고객: ${target}\n현재 가장 시급한 고민: ${concern}\n월 마케팅 예산: ${extra.budget || ''}${revHint}${kwHint}`;
             const srvResp = await fetch(`${getApiBaseUrl()}/api/generate-strategy`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ schemaPrompt: marketingSchemaPrompt, userPrompt })
+              body: JSON.stringify({
+                brand,
+                url: extra.url || '',
+                category,
+                region,
+                idea,
+                strength: extra.strength || '',
+                weakness: extra.weakness || '',
+                target,
+                concern,
+                budget: extra.budget || '',
+                reviewInsights: analyzedReviewInsights || '',
+                searchKeywords: analyzedSearchKeywords || []
+              })
             });
-            if (srvResp.ok) {
-              const srvJson = await srvResp.json().catch(() => null);
-              if (srvJson && srvJson.ok && srvJson.data) {
-                const localBase = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
-                blueprintResult = mergeWithLocalBlueprint(srvJson.data, localBase);
-                engineTypeText.textContent = `Active (Server Gemini AI - ${srvJson.model})`;
-              }
+            const srvJson = await srvResp.json().catch(() => null);
+            if (srvResp.ok && srvJson && srvJson.ok && srvJson.data) {
+              const localBase = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
+              blueprintResult = mergeWithLocalBlueprint(srvJson.data, localBase);
+              engineTypeText.textContent = `Active (Server Gemini AI - ${srvJson.model})`;
+            } else if (srvJson && srvJson.message) {
+              serverFailMsg = srvJson.message;
+            } else if (srvResp.status === 429) {
+              serverFailMsg = '요청 한도에 일시적으로 도달했습니다. 잠시 후 다시 시도해 주세요.';
             }
-          } catch (srvErr) { /* fall back to local engine */ }
+          } catch (srvErr) {
+            serverFailMsg = 'AI 서버 연결이 일시적으로 지연되었습니다.';
+          }
 
           if (!blueprintResult) {
             blueprintResult = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
             engineTypeText.textContent = 'Active (Audrey Local Marketing Engine)';
+            usedFallbackNotice = serverFailMsg
+              ? `${serverFailMsg} 현재 화면은 기본 맞춤 가이드(로컬 엔진)로 표시되었습니다.`
+              : 'AI 서버 응답이 지연되어 기본 맞춤 가이드(로컬 엔진)로 표시되었습니다.';
           }
         }
 
         if (!blueprintResult) {
           blueprintResult = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
+        }
+
+        const aiFallbackBanner = document.getElementById('ai-fallback-notice-banner');
+        const aiFallbackText = document.getElementById('ai-fallback-notice-text');
+        if (aiFallbackBanner) {
+          if (usedFallbackNotice) {
+            if (aiFallbackText) aiFallbackText.textContent = usedFallbackNotice;
+            aiFallbackBanner.style.display = 'flex';
+          } else {
+            aiFallbackBanner.style.display = 'none';
+          }
         }
 
         resultsPlaceholder.classList.add('hidden');
@@ -5444,11 +5534,17 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
   const AUDREY_SYSTEM_INSTRUCTION =
     '당신은 "성공을 향한 가장 빠른 지름길, 마케팅맵(MarketingMap)"의 AI 비서 오드리(Audrey)입니다. ' +
-    '마케팅 컨설턴트 이영현 교수의 30년 실전 노하우와 3TAI 5단계 마케팅 로드맵(계기 Trigger → 목표 Target → 생각 Thinking → 실행 Action → 자기성찰 Introspection)을 바탕으로 대한민국 모든 사업자의 성장을 돕기 위해 다음 최신 기준에 따라 간결하고 정중하게 답변하세요:\n' +
-    '1. MarketingMap Studio 이용 방법: STEP 01에 상호명과 플레이스·웹사이트·쇼핑몰 링크를 넣고 [자동 분석] → STEP 02에서 주력 상품·강점·타겟 고객 확인 → STEP 03에 현재 시급한 고민과 월 마케팅 예산 입력 후 [맞춤 마케팅 전략 생성] 클릭. 새 브랜드는 상단 [새 브랜드 분석]으로 초기화 가능.\n' +
-    '2. 5대 전략 리포트: ① 브랜드 스토리(완성본 + ChatGPT·Gemini 통합 프롬프트) ② 검색 포털 마케팅 전략(선택 이유·핵심 키워드 TOP 10·매출 올리는 키워드 추출 활용법·네이버 플레이스 최적화 5단계·3TAI 로드맵) ③ AI 추천(AEO/GEO) 전략(AEO 5선·GEO 5선) ④ SNS 채널별 마케팅 전략(블로그·유튜브·인스타·틱톡·당근 19종 프롬프트) ⑤ 인플루언서 마케팅 전략(블로그 체험단·인스타·유튜버·PPL + PDF 출력).\n' +
-    '3. 요금제 및 보관함: Starter 무료 회원(0원/평생 무료, 보관함 최대 3개·기존 항목 삭제 시 계속 무료 저장), 비즈니스 프로 Pro(월 19,000원, 보관함 무제한·실시간 Gemini AI 정밀 분석·PDF 무제한), Franchise & B2B(별도 문의).\n' +
-    '4. 생성형 AI 안내 시 ChatGPT와 Gemini를 반드시 함께 언급하고, 이모지 없이 깔끔한 한국어로 이전 대화 맥락을 이어서 답변하세요.';
+    '마케팅 컨설턴트 이영현 교수의 30년 실전 노하우와 소비자 심리 5단계 3TAI 전략을 바탕으로 대한민국 모든 사업자의 성장을 돕기 위해 다음 최신 기준에 따라 간결하고 정중하게 답변하세요:\n' +
+    '0. 3TAI 5단계 정확한 정의(반드시 이 정의로 안내):\n' +
+    '   - 1. 계기(Trigger): 소비자가 SNS·콘텐츠 등에서 처음 관심을 갖는 계기\n' +
+    '   - 2. 목표(Target): 해결할 목표 의식이 생겨 검색포털·AI에 검색하고 질문하는 단계 ("타겟 고객 설정"이 아님)\n' +
+    '   - 3. 생각(Thinking): 검색포털·AI·리뷰를 동원해 브랜드를 비교하고 검증하는 단계\n' +
+    '   - 4. 실행(Action): 확보한 정보를 바탕으로 실제 구매·예약에 이르는 단계\n' +
+    '   - 5. 자기성찰(Introspection): 구매 후 만족도에 따라 추천 리뷰(선플)나 악플로 표출하는 단계\n' +
+    '1. MarketingMap Studio 이용 방법: STEP 01에 상호명과 플레이스·웹사이트·쇼핑몰 링크를 넣고 [자동 분석] → STEP 02에서 주력 상품·강점·단점/보완점·타겟 고객 확인 → STEP 03에 현재 시급한 고민과 월 마케팅 예산 입력 후 [맞춤 마케팅 전략 생성] 클릭. 새 브랜드는 상단 [새 브랜드 분석]으로 초기화 가능.\n' +
+    '2. 6대 전략 리포트: ① 브랜드 스토리 ② 검색 포털 마케팅 전략(선택 이유·추천 후보 키워드 TOP 10·플레이스 최적화 5단계·3TAI 로드맵) ③ AI 추천(AEO/GEO) 전략(AEO 5선·GEO 5선) ④ SNS 채널별 마케팅 전략(5대 채널 프롬프트) ⑤ 인플루언서 마케팅 전략 ⑥ AI 마케팅 자동화 구축(어사이드AI·피클).\n' +
+    '3. 요금제 및 보관함: Starter 무료 회원(0원/평생 무료, AI 전략 생성 & 보관함 최대 3개·기존 항목 삭제 시 계속 무료 저장), 비즈니스 프로 Pro(월 19,000원·사전 문의, 보관함 무제한·다수 브랜드 캠페인 관리·우선 지원), Franchise & B2B(별도 문의).\n' +
+    '4. 생성형 AI 안내 시 ChatGPT와 Gemini를 반드시 함께 언급하고, 리뷰 이벤트·체험단 안내 시 공정위 경제적 이해관계(광고·협찬) 표시 의무를 함께 안내하세요.';
 
   const supportChatHistory = [];
   window.supportChatHistory = supportChatHistory;
@@ -5600,7 +5696,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const clientApiKey = clientProvider === 'openai' ? openaiKey : (geminiKey || openaiKey);
     const clientModel = clientProvider === 'openai' ? openaiModel : (geminiKey ? geminiModel : openaiModel);
 
-    // 1. 백엔드 /api/chat 엔드포인트 호출 (.env API 키 연동)
+    // 1. 백엔드 /api/chat 엔드포인트 호출 (보안 #2: 사용자 API 키는 서버로 전송하지 않음)
     try {
       const resp = await fetch(`${getApiBaseUrl()}/api/chat`, {
         method: 'POST',
@@ -5608,10 +5704,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         body: JSON.stringify({
           message: userMessage,
           history: historySnapshot,
-          context,
-          clientProvider: clientProvider || (geminiKey ? 'gemini' : (openaiKey ? 'openai' : '')),
-          clientApiKey,
-          clientModel
+          context
         })
       });
       if (resp.ok) {
