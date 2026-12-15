@@ -9,6 +9,12 @@ const {
   buildServerStrategyUserPrompt,
   parseAnalyzeJson
 } = require('./_core');
+const {
+  getSupabaseConfig,
+  authenticateRequest,
+  getGuestGenCount,
+  incrementGuestGenCount
+} = require('./_auth');
 
 async function requestGeminiStrategy({ apiKey, model, userPrompt, timeoutMs = 42000 }) {
   const base = GEMINI_API_BASE.replace(/\/+$/, '');
@@ -94,6 +100,23 @@ module.exports = async function handler(req, res) {
 
     const targetModel = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
 
+    // 서버 토큰 검증 및 비회원 1회 체험 제한(#4 해결: 브라우저 localStorage 조작 차단)
+    const sbCfg = getSupabaseConfig();
+    let authedUser = null;
+    if (sbCfg.enabled) {
+      authedUser = await authenticateRequest(req);
+      if (!authedUser) {
+        const guestCount = await getGuestGenCount(req);
+        if (guestCount >= 1) {
+          return res.status(401).json({
+            ok: false,
+            reason: 'auth_required',
+            message: '무료 비회원 체험(1회)이 완료되었습니다. 3초 무료 회원가입 후 무제한으로 전략을 생성하실 수 있습니다.'
+          });
+        }
+      }
+    }
+
     // 1차 시도 + 일시적 오류/파싱 실패 시 1회 자동 재시도 (#8 해결)
     let attempt = await requestGeminiStrategy({ apiKey: envGeminiKey, model: targetModel, userPrompt, timeoutMs: 36000 });
     if (!attempt.ok && attempt.status !== 400 && attempt.status !== 403 && attempt.status !== 429) {
@@ -102,6 +125,9 @@ module.exports = async function handler(req, res) {
     }
 
     if (attempt.ok) {
+      if (sbCfg.enabled && !authedUser) {
+        await incrementGuestGenCount(req);
+      }
       return res.status(200).json({ ok: true, provider: 'gemini', model: targetModel, data: attempt.data });
     }
 

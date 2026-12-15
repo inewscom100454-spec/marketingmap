@@ -3408,12 +3408,16 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
             usedFallbackNotice = '직접 연결한 OpenAI API 호출에 실패해 기본 맞춤 가이드(로컬 엔진)로 표시되었습니다.';
           }
         } else {
-          // 보안(#1): 프롬프트는 서버에 고정, 브라우저는 구조화된 입력값만 전송
+          // 보안(#1, #4): 프롬프트는 서버에 고정, 브라우저는 구조화된 입력값 + Bearer 토큰만 전송
           let serverFailMsg = '';
+          let serverAuthBlocked = false;
           try {
+            const authToken = localStorage.getItem('auth_token') || '';
+            const reqHeaders = { 'Content-Type': 'application/json' };
+            if (authToken) reqHeaders.Authorization = 'Bearer ' + authToken;
             const srvResp = await fetch(`${getApiBaseUrl()}/api/generate-strategy`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: reqHeaders,
               body: JSON.stringify({
                 brand,
                 url: extra.url || '',
@@ -3430,6 +3434,12 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
               })
             });
             const srvJson = await srvResp.json().catch(() => null);
+            if (srvResp.status === 401 && srvJson && srvJson.reason === 'auth_required') {
+              serverAuthBlocked = true;
+              window.pendingGenerationAction = () => { btnGenerate.click(); };
+              showLoginModal(srvJson.message || '무료 비회원 체험(1회)이 완료되었습니다. 3초 무료 회원가입 후 무제한 이용해 보세요.', 'register');
+              return;
+            }
             if (srvResp.ok && srvJson && srvJson.ok && srvJson.data) {
               const localBase = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
               blueprintResult = mergeWithLocalBlueprint(srvJson.data, localBase);
@@ -3442,6 +3452,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
           } catch (srvErr) {
             serverFailMsg = 'AI 서버 연결이 일시적으로 지연되었습니다.';
           }
+          if (serverAuthBlocked) return;
 
           if (!blueprintResult) {
             blueprintResult = getLocalBlueprint(brand, category, idea, region, target, concern, extra);
@@ -3835,7 +3846,10 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     localStorage.setItem('user_brand', user.brand || '');
     localStorage.setItem('user_email', user.email || '');
     localStorage.setItem('user_provider', user.provider || 'email');
-    if (token) localStorage.setItem('auth_token', token);
+    if (token) {
+      localStorage.setItem('auth_token', token);
+      setTimeout(() => { if (typeof syncArchiveFromServer === 'function') syncArchiveFromServer(); }, 250);
+    }
     localStorage.setItem('current_user_profile', JSON.stringify({
       id: user.id || ('usr_' + Date.now()),
       name: cleanName,
@@ -3961,7 +3975,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
     let serverHandled = false;
     try {
-      const resp = await fetch('/api/auth/account/delete', {
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/account/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') },
         body: JSON.stringify({ password })
@@ -4062,7 +4076,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     if (!profile) return;
 
     try {
-      const resp = await fetch('/api/auth/profile/marketing', {
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/profile/marketing`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') },
         body: JSON.stringify({ marketingOptIn: true })
@@ -4382,6 +4396,27 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(savedList));
     updateArchiveFullDashboardBanner(false);
     renderArchiveList();
+
+    // 로그인 회원일 경우 Supabase 클라우드 보관함(/api/blueprints)에 백그라운드 동기화
+    const authToken = localStorage.getItem('auth_token') || '';
+    if (authToken && localStorage.getItem('is_logged_in') === 'true') {
+      fetch(`${getApiBaseUrl()}/api/blueprints`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+        body: JSON.stringify({
+          id: newItem.id,
+          brand,
+          category,
+          region,
+          idea,
+          target,
+          concern: newItem.concern,
+          data,
+          extra
+        })
+      }).catch(() => {});
+    }
+
     return {
       saved: true,
       count: savedList.length,
@@ -4442,6 +4477,13 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       updateArchiveFullDashboardBanner(false);
     }
     renderArchiveList();
+    const authToken = localStorage.getItem('auth_token') || '';
+    if (authToken && localStorage.getItem('is_logged_in') === 'true') {
+      fetch(`${getApiBaseUrl()}/api/blueprints?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer ' + authToken }
+      }).catch(() => {});
+    }
   };
 
   window.saveCurrentToArchive = function() {
@@ -4728,7 +4770,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     let available = !localDb.some((u) => u.email.toLowerCase() === email);
 
     try {
-      const resp = await fetch('/api/auth/check-email?email=' + encodeURIComponent(email));
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/check-email?email=` + encodeURIComponent(email));
       if (resp.ok) {
         const data = await resp.json();
         available = Boolean(data.available);
@@ -4832,7 +4874,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       let token = '';
 
       try {
-        const resp = await fetch('/api/auth/register', {
+        const resp = await fetch(`${getApiBaseUrl()}/api/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -4949,7 +4991,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       if (btn) btn.disabled = true;
       let data = null;
       try {
-        const resp = await fetch('/api/auth/password-reset/request', {
+        const resp = await fetch(`${getApiBaseUrl()}/api/auth/password-reset/request`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
@@ -4981,7 +5023,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       if (btn) btn.disabled = true;
       let data = null;
       try {
-        const resp = await fetch('/api/auth/password-reset/confirm', {
+        const resp = await fetch(`${getApiBaseUrl()}/api/auth/password-reset/confirm`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: resetToken, password: pw })
@@ -5004,7 +5046,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
 
   window.resendVerificationEmail = async function() {
     try {
-      const resp = await fetch('/api/auth/resend-verification', {
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/resend-verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('auth_token') || '') },
         body: '{}'
@@ -5017,24 +5059,76 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     }
   };
 
-  // 서버에 저장된 최신 정보(이메일 인증 여부 등)로 로그인 정보를 갱신. 로그인이 무효화되었으면(비밀번호 변경 등) 로그아웃 처리
-  async function syncProfileFromServer() {
+  async function syncArchiveFromServer() {
     const token = localStorage.getItem('auth_token');
     if (!token || localStorage.getItem('is_logged_in') !== 'true') return;
     try {
-      const resp = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } });
+      const resp = await fetch(`${getApiBaseUrl()}/api/blueprints`, {
+        headers: { Authorization: 'Bearer ' + token }
+      });
+      if (!resp.ok) return;
+      const json = await resp.json().catch(() => null);
+      if (json && json.ok && Array.isArray(json.items)) {
+        if (json.items.length > 0) {
+          const mapped = json.items.map(it => ({
+            id: it.id,
+            isSample: false,
+            brand: it.brand,
+            url: (it.extra && it.extra.url) || '',
+            category: it.category || '',
+            idea: it.idea || '',
+            strength: (it.extra && it.extra.strength) || '',
+            weakness: (it.extra && it.extra.weakness) || '',
+            region: it.region || '',
+            target: it.target || '',
+            concern: it.concern || '',
+            budget: (it.extra && it.extra.budget) || '',
+            revenue: it.concern || '',
+            createdAt: it.createdAt ? new Date(it.createdAt).toLocaleString('ko-KR') : '',
+            data: it.data
+          }));
+          localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(mapped));
+          renderArchiveList();
+        }
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  // 서버에 저장된 최신 정보(이메일 인증 여부·플랜·클라우드 보관함)로 로그인 정보를 갱신. 로그인이 무효화되었으면 로그아웃 처리
+  async function syncProfileFromServer() {
+    const token = localStorage.getItem('auth_token');
+    if (localStorage.getItem('is_logged_in') === 'true' && !token) {
+      window.handleLogoutUser();
+      return;
+    }
+    if (!token || localStorage.getItem('is_logged_in') !== 'true') return;
+    try {
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/me`, { headers: { Authorization: 'Bearer ' + token } });
       const data = await resp.json().catch(() => null);
-      if (!data || typeof data.ok !== 'boolean') return; // 서버 API 없음(정적 호스팅)
+      if (!data || typeof data.ok !== 'boolean') return; // 서버 API 미응답
       if (!data.ok) {
         if (resp.status === 401) window.handleLogoutUser();
         return;
       }
       const profile = getCurrentUserProfile();
-      const next = { ...profile, name: data.user.name, brand: data.user.brand || '', emailVerified: data.user.emailVerified, marketingOptIn: Boolean(data.user.marketingOptIn) };
+      const next = {
+        ...profile,
+        name: data.user.name,
+        brand: data.user.brand || '',
+        plan: data.user.plan || 'starter',
+        emailVerified: data.user.emailVerified,
+        marketingOptIn: Boolean(data.user.marketingOptIn)
+      };
       localStorage.setItem('current_user_profile', JSON.stringify(next));
       localStorage.setItem('user_name', next.name + '님');
       localStorage.setItem('user_brand', next.brand);
+      if (data.user.plan === 'pro' || data.user.plan === 'b2b') {
+        localStorage.setItem('user_plan', data.user.plan);
+      } else {
+        localStorage.setItem('user_plan', 'starter');
+      }
       checkLoginStatus();
+      syncArchiveFromServer();
     } catch (err) {
       // 네트워크 오류는 무시
     }
@@ -5432,7 +5526,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     let isConsentedExistingMember = Boolean(existingLocal && existingLocal.termsAgreedAt && existingLocal.consentVersion >= 2);
     if (!isConsentedExistingMember && !existingLocal) {
       try {
-        const resp = await fetch('/api/auth/check-email?email=' + encodeURIComponent(cleanEmail));
+        const resp = await fetch(`${getApiBaseUrl()}/api/auth/check-email?email=` + encodeURIComponent(cleanEmail));
         if (resp.ok) {
           const data = await resp.json();
           isConsentedExistingMember = data.available === false;
@@ -5469,7 +5563,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     let token = '';
 
     try {
-      const resp = await fetch('/api/auth/social', {
+      const resp = await fetch(`${getApiBaseUrl()}/api/auth/social`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -5858,7 +5952,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
       let token = '';
 
       try {
-        const resp = await fetch('/api/auth/login', {
+        const resp = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: emailVal, password: passwordVal })
