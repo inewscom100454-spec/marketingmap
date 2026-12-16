@@ -2241,34 +2241,7 @@ body {
   color: var(--text-main);
 }
 
-@media print {
-  body { background: #ffffff !important; color: #111111 !important; }
-  body > :not(#print-report-container) { display: none !important; }
-  #print-report-container { display: block !important; background: #ffffff !important; color: #111111 !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
-  .print-page { page-break-after: always; width: 210mm; height: 297mm; padding: 25mm 20mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; font-family: 'Malgun Gothic', 'NanumGothic', sans-serif; color: #111111; background: #ffffff; }
-  .print-page:last-child { page-break-after: avoid; }
-  .print-header { border-bottom: 2px solid #2563eb; padding-bottom: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-  .print-header h4 { font-size: 12px; color: #2563eb; font-weight: 700; margin: 0; }
-  .print-header span { font-size: 10px; color: #666; }
-  .print-body { flex-grow: 1; display: flex; flex-direction: column; justify-content: flex-start; }
-  .print-footer { border-top: 1px solid #eee; padding-top: 8px; display: flex; justify-content: space-between; font-size: 9px; color: #888; }
-  .cover-slide { justify-content: center; align-items: center; text-align: center; }
-  .cover-title { font-size: 26px; font-weight: 800; color: #111111; margin-bottom: 12px; }
-  .cover-subtitle { font-size: 13px; color: #4b5563; margin-bottom: 40px; letter-spacing: 2px; }
-  .cover-divider { width: 60px; height: 4px; background: #2563eb; margin-bottom: 40px; }
-  .cover-slogan { font-size: 16px; font-weight: 600; color: #2563eb; margin-bottom: 12px; }
-  .cover-target { font-size: 11px; color: #4b5563; background: #f3f4f6; padding: 6px 12px; border-radius: 4px; display: inline-block; }
-  .cover-meta { margin-top: auto; font-size: 10px; color: #9ca3af; line-height: 1.5; }
-  .slide-title { font-size: 18px; font-weight: 700; color: #111111; margin-bottom: 20px; }
-  .print-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-  .print-box-title { font-size: 11px; font-weight: 700; color: #2563eb; margin-bottom: 8px; }
-  .print-box-content { font-size: 10.5px; color: #334155; line-height: 1.6; }
-  .print-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-  .print-table th, .print-table td { border: 1px solid #e2e8f0; padding: 8px 12px; font-size: 9px; text-align: left; }
-  .print-table th { background: #f1f5f9; color: #1e293b; font-weight: 700; }
-  .print-keyword-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .print-keyword-chip { background: #f1f5f9; color: #1e293b; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 16px; font-size: 9px; font-weight: 600; }
-}
+/* (Legacy print styles moved and rebuilt at end of index.css for full cascade priority) */
 
 
 /* --- Welcome Dashboard & Quick Cards --- */
@@ -11520,5 +11493,1109 @@ code, pre {
       rgba(14, 14, 18, 0.88) 60%,
       rgba(14, 14, 18, 0.96) 100%
     );
+  }
+}
+
+/* ==========================================================================
+   EXECUTIVE A4 PDF PRINT REPORT STYLESHEET (Full 6-Chapter Editorial Layout)
+   ========================================================================== */
+#print-report-container {
+  display: none;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 15mm 14mm 17mm 14mm;
+}
+
+@page :first {
+  margin: 11mm 14mm 12mm 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    font-family: 'Noto Sans KR', 'Inter', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif !important;
+    font-size: 9.8pt !important;
+    line-height: 1.62 !important;
+    letter-spacing: -0.012em !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body > :not(#print-report-container) {
+    display: none !important;
+  }
+
+  #print-report-container {
+    display: block !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #print-report-container,
+  #print-report-container * {
+    box-sizing: border-box !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  .pdf-document {
+    width: 100%;
+    color: #111827;
+  }
+
+  .pdf-document sup.tai-sup {
+    font-size: 0.68em;
+    vertical-align: super;
+    font-weight: 800;
+    color: #ea580c;
+    margin: 0 0.5pt;
+  }
+
+  /* -------------------- COVER PAGE -------------------- */
+  .pdf-cover {
+    min-height: 262mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 4pt 0 0 0;
+    background: #ffffff;
+  }
+
+  .pdf-cover-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10pt;
+  }
+
+  .pdf-cover-brand {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+  }
+
+  .pdf-brand-symbol {
+    width: 28pt;
+    height: 26pt;
+    flex-shrink: 0;
+  }
+
+  .pdf-cover-brand-name {
+    font-size: 13pt;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+  }
+
+  .pdf-cover-brand-sub {
+    font-size: 7.4pt;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.08em;
+    margin-top: 2pt;
+  }
+
+  .pdf-cover-date {
+    text-align: right;
+    border: 0.75pt solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 5pt;
+    padding: 4pt 9pt;
+  }
+
+  .pdf-cover-date span {
+    display: block;
+    font-size: 7.2pt;
+    color: #64748b;
+    font-weight: 600;
+  }
+
+  .pdf-cover-date strong {
+    display: block;
+    font-size: 9.5pt;
+    color: #0f172a;
+    font-weight: 700;
+  }
+
+  .pdf-cover-accent-rule {
+    height: 3.5pt;
+    width: 100%;
+    border-radius: 2pt;
+    background: linear-gradient(90deg, #0f172a 0%, #ea580c 58%, #fb923c 100%);
+    margin-bottom: 16pt;
+  }
+
+  .pdf-cover-hero {
+    margin-bottom: 16pt;
+  }
+
+  .pdf-cover-kicker {
+    display: inline-block;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #ea580c;
+    background: #fff7ed;
+    border: 0.75pt solid #fed7aa;
+    border-radius: 999pt;
+    padding: 3pt 10pt;
+    margin-bottom: 9pt;
+  }
+
+  .pdf-cover-title {
+    font-size: 25pt;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    margin: 0 0 4pt 0;
+  }
+
+  .pdf-cover-subtitle {
+    font-size: 12.5pt;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 12pt;
+  }
+
+  .pdf-cover-quote {
+    margin: 0;
+    padding: 10pt 13pt;
+    background: #fff7ed;
+    border-left: 3.5pt solid #ea580c;
+    border-radius: 0 6pt 6pt 0;
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.5;
+  }
+
+  .pdf-cover-section-label {
+    font-size: 7.8pt;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 6pt;
+  }
+
+  .pdf-cover-profile {
+    margin-bottom: 14pt;
+  }
+
+  .pdf-profile-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 6pt;
+    overflow: hidden;
+  }
+
+  .pdf-profile-table th,
+  .pdf-profile-table td {
+    border-bottom: 0.6pt solid #e2e8f0;
+    padding: 5.5pt 9pt;
+    text-align: left;
+    vertical-align: top;
+    font-size: 8.8pt;
+    line-height: 1.48;
+  }
+
+  .pdf-profile-table tr:last-child th,
+  .pdf-profile-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .pdf-profile-table th {
+    width: 24%;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    border-right: 0.6pt solid #e2e8f0;
+  }
+
+  .pdf-profile-table td {
+    background: #ffffff;
+    color: #0f172a;
+    font-weight: 500;
+  }
+
+  .pdf-cover-toc {
+    margin-bottom: 12pt;
+  }
+
+  .pdf-toc-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6pt;
+  }
+
+  .pdf-toc-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8pt;
+    padding: 7pt 9pt;
+    background: #f8fafc;
+    border: 0.6pt solid #e2e8f0;
+    border-radius: 6pt;
+  }
+
+  .pdf-toc-item > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20pt;
+    height: 20pt;
+    border-radius: 5pt;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .pdf-toc-item strong {
+    display: block;
+    font-size: 9.2pt;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+    margin-bottom: 2pt;
+  }
+
+  .pdf-toc-item small {
+    display: block;
+    font-size: 7.7pt;
+    color: #64748b;
+    line-height: 1.35;
+  }
+
+  .pdf-cover-footer {
+    margin-top: auto;
+    padding-top: 9pt;
+    border-top: 1pt solid #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.2pt;
+    color: #64748b;
+  }
+
+  .pdf-cover-footer strong {
+    color: #0f172a;
+  }
+
+  /* -------------------- CHAPTER LAYOUT -------------------- */
+  .pdf-chapter {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .pdf-channel-break {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .pdf-chapter-header {
+    border-bottom: 2pt solid #0f172a;
+    padding-bottom: 9pt;
+    margin-bottom: 14pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-chapter-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6pt;
+  }
+
+  .pdf-chapter-num {
+    display: inline-block;
+    background: #ea580c;
+    color: #ffffff;
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 2.5pt 8pt;
+    border-radius: 4pt;
+  }
+
+  .pdf-chapter-brand {
+    font-size: 8pt;
+    font-weight: 600;
+    color: #64748b;
+    letter-spacing: 0.04em;
+  }
+
+  .pdf-chapter-title {
+    font-size: 16.5pt;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+    margin: 0 0 4pt 0;
+  }
+
+  .pdf-chapter-lead {
+    font-size: 9.2pt;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  /* -------------------- SUBSECTIONS & TYPOGRAPHY -------------------- */
+  .pdf-subsection {
+    margin-top: 13pt;
+    margin-bottom: 12pt;
+  }
+
+  .pdf-subsection-title {
+    font-size: 11.5pt;
+    font-weight: 800;
+    color: #0f172a;
+    border-left: 3pt solid #ea580c;
+    padding-left: 8pt;
+    margin: 0 0 6pt 0;
+    line-height: 1.3;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-subsection-desc {
+    font-size: 8.8pt;
+    color: #475569;
+    line-height: 1.52;
+    margin: 0 0 8pt 0;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-body-text {
+    font-size: 9.4pt;
+    color: #1f2937;
+    line-height: 1.64;
+    margin: 0;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .pdf-preline {
+    white-space: pre-line;
+  }
+
+  .pdf-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8pt;
+  }
+
+  /* -------------------- CARDS & BADGES -------------------- */
+  .pdf-card {
+    background: #ffffff;
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 9.5pt 11.5pt;
+  }
+
+  .pdf-story-card,
+  .pdf-compact-card,
+  .pdf-ad-card,
+  .pdf-funnel-card,
+  .pdf-mini-card,
+  .pdf-serp-preview,
+  .pdf-3tai-manifesto,
+  .pdf-legal-notice,
+  .pdf-callout-neutral,
+  .pdf-tip-banner,
+  .pdf-steps-bar,
+  .pdf-ai-role-grid,
+  .pdf-promise-item,
+  .pdf-colophon {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pdf-aeo-card,
+  .pdf-geo-card,
+  .pdf-sns-prompt-card,
+  .pdf-template-wrap {
+    break-inside: auto;
+  }
+
+  .pdf-card-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8pt;
+    margin-bottom: 5pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-card-head-left {
+    display: flex;
+    align-items: center;
+    gap: 6pt;
+    flex-wrap: wrap;
+  }
+
+  .pdf-card-title {
+    font-size: 10.4pt;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  .pdf-step-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20pt;
+    padding: 1.5pt 6pt;
+    border-radius: 4pt;
+    background: #fff7ed;
+    border: 0.6pt solid #fdba74;
+    color: #c2410c;
+    font-size: 8pt;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .pdf-step-pill.dark {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+  }
+
+  .pdf-rank-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2pt 7pt;
+    border-radius: 4pt;
+    background: #ea580c;
+    color: #ffffff;
+    font-size: 8.2pt;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .pdf-badge-orange {
+    display: inline-block;
+    background: #fff7ed;
+    color: #c2410c;
+    border: 0.6pt solid #fdba74;
+    border-radius: 4pt;
+    padding: 1.5pt 6.5pt;
+    font-size: 7.8pt;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .pdf-badge-blue {
+    display: inline-block;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 0.6pt solid #93c5fd;
+    border-radius: 4pt;
+    padding: 1.5pt 6.5pt;
+    font-size: 7.8pt;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  .pdf-badge-dark {
+    display: inline-block;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 4pt;
+    padding: 2pt 7pt;
+    font-size: 7.8pt;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pdf-meta-kicker {
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: #64748b;
+    margin-bottom: 1.5pt;
+  }
+
+  .pdf-meta-kicker.orange {
+    color: #ea580c;
+  }
+
+  /* -------------------- BRAND STORY -------------------- */
+  .pdf-story-headline {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 11.2pt;
+    font-weight: 700;
+    padding: 9pt 12pt;
+    border-radius: 6pt;
+    margin-bottom: 9pt;
+    line-height: 1.45;
+    break-after: avoid;
+  }
+
+  .pdf-story-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8pt;
+    margin-bottom: 6pt;
+    padding-bottom: 5pt;
+    border-bottom: 0.6pt solid #f1f5f9;
+  }
+
+  .pdf-story-sub {
+    font-size: 8.6pt;
+    font-weight: 600;
+    color: #ea580c;
+    margin-top: 2pt;
+  }
+
+  /* -------------------- CALLOUTS, GRIDS & KEYWORDS -------------------- */
+  .pdf-callout-neutral {
+    background: #f8fafc;
+    border: 0.75pt solid #cbd5e1;
+    border-left: 3pt solid #0f172a;
+    border-radius: 5pt;
+    padding: 8.5pt 11pt;
+    font-size: 9.2pt;
+    color: #1e293b;
+    line-height: 1.58;
+    margin-bottom: 9pt;
+  }
+
+  .pdf-legal-notice {
+    background: #fffbeb;
+    border: 0.75pt solid #fcd34d;
+    border-left: 3.5pt solid #d97706;
+    border-radius: 5pt;
+    padding: 8.5pt 11pt;
+    font-size: 8.6pt;
+    color: #92400e;
+    line-height: 1.55;
+    margin-bottom: 11pt;
+  }
+
+  .pdf-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7pt;
+  }
+
+  .pdf-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+  }
+
+  .pdf-mini-card {
+    background: #ffffff;
+    border: 0.75pt solid #cbd5e1;
+    border-top: 2.2pt solid #ea580c;
+    border-radius: 5pt;
+    padding: 8pt 9pt;
+  }
+
+  .pdf-mini-num {
+    font-size: 7.4pt;
+    font-weight: 800;
+    color: #ea580c;
+    letter-spacing: 0.05em;
+    margin-bottom: 3pt;
+  }
+
+  .pdf-mini-title {
+    font-size: 9.4pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4pt;
+    line-height: 1.35;
+  }
+
+  .pdf-mini-desc {
+    font-size: 8.6pt;
+    color: #334155;
+    line-height: 1.52;
+    margin: 0;
+  }
+
+  .pdf-keyword-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5pt;
+    margin-bottom: 8pt;
+  }
+
+  .pdf-keyword-item {
+    display: flex;
+    align-items: center;
+    gap: 7pt;
+    background: #f8fafc;
+    border: 0.6pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 5pt 8pt;
+  }
+
+  .pdf-kw-rank {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18pt;
+    height: 16pt;
+    border-radius: 3.5pt;
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 7.6pt;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .pdf-kw-text {
+    font-size: 9pt;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .pdf-tip-banner {
+    background: #fff7ed;
+    border: 0.6pt solid #fed7aa;
+    border-radius: 5pt;
+    padding: 7pt 10pt;
+    font-size: 8.4pt;
+    color: #7c2d12;
+    line-height: 1.5;
+  }
+
+  /* -------------------- SERP PREVIEW -------------------- */
+  .pdf-serp-preview {
+    background: #ffffff;
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 9pt 11pt;
+  }
+
+  .pdf-serp-url {
+    font-size: 8pt;
+    color: #166534;
+    margin-bottom: 2pt;
+  }
+
+  .pdf-serp-title {
+    font-size: 10.6pt;
+    font-weight: 700;
+    color: #1d4ed8;
+    margin-bottom: 3pt;
+  }
+
+  .pdf-serp-desc {
+    font-size: 8.8pt;
+    color: #475569;
+    line-height: 1.5;
+  }
+
+  /* -------------------- TIPS, PILLS & 3TAI -------------------- */
+  .pdf-inline-tip {
+    margin-top: 6pt;
+    padding: 5.5pt 8.5pt;
+    background: #f8fafc;
+    border-left: 2.5pt solid #ea580c;
+    border-radius: 0 4pt 4pt 0;
+    font-size: 8.5pt;
+    color: #334155;
+    line-height: 1.5;
+  }
+
+  .pdf-inline-tip.blue {
+    border-left-color: #2563eb;
+    background: #eff6ff;
+    color: #1e3a8a;
+  }
+
+  .pdf-ad-card {
+    border-left: 3pt solid #ea580c;
+  }
+
+  .pdf-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4pt;
+    margin-top: 6pt;
+  }
+
+  .pdf-pill-label {
+    font-size: 8pt;
+    font-weight: 700;
+    color: #64748b;
+    margin-right: 3pt;
+  }
+
+  .pdf-tag-chip {
+    display: inline-block;
+    background: #f1f5f9;
+    border: 0.6pt solid #cbd5e1;
+    border-radius: 999pt;
+    padding: 1.5pt 6.5pt;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .pdf-3tai-manifesto {
+    background: #f8fafc;
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 9pt 11pt;
+    margin-bottom: 8pt;
+  }
+
+  .pdf-3tai-head {
+    display: flex;
+    align-items: center;
+    gap: 7pt;
+    flex-wrap: wrap;
+    margin-bottom: 5pt;
+    font-size: 9pt;
+    color: #0f172a;
+  }
+
+  .pdf-book-ref {
+    display: inline-block;
+    color: #64748b;
+    font-size: 8.4pt;
+    margin-left: 3pt;
+  }
+
+  .pdf-funnel-head {
+    display: flex;
+    align-items: center;
+    gap: 7pt;
+    margin-bottom: 4pt;
+  }
+
+  /* -------------------- AEO / GEO & PROMPTS -------------------- */
+  .pdf-steps-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6pt;
+    margin-bottom: 11pt;
+  }
+
+  .pdf-steps-bar-item {
+    background: #f8fafc;
+    border: 0.6pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 6.5pt 8.5pt;
+  }
+
+  .pdf-steps-bar-item strong {
+    display: block;
+    font-size: 7.8pt;
+    font-weight: 800;
+    color: #ea580c;
+    margin-bottom: 2pt;
+  }
+
+  .pdf-steps-bar-item span {
+    display: block;
+    font-size: 8.2pt;
+    color: #334155;
+    line-height: 1.42;
+  }
+
+  .pdf-qa-question {
+    font-size: 9pt;
+    color: #0f172a;
+    background: #fff7ed;
+    border-radius: 4pt;
+    padding: 5pt 8pt;
+    margin-bottom: 5pt;
+    line-height: 1.45;
+    break-after: avoid;
+  }
+
+  .pdf-qa-scenario {
+    font-size: 8.6pt;
+    color: #475569;
+    margin-bottom: 5pt;
+    line-height: 1.48;
+    break-after: avoid;
+  }
+
+  .pdf-prompt-box {
+    font-family: 'Noto Sans KR', 'Inter', 'Malgun Gothic', sans-serif !important;
+    font-size: 8.7pt;
+    line-height: 1.62;
+    color: #1e293b;
+    background: #f8fafc;
+    border: 0.6pt solid #cbd5e1;
+    border-left: 3pt solid #ea580c;
+    border-radius: 4pt;
+    padding: 8.5pt 10.5pt;
+    white-space: pre-wrap;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    margin: 5pt 0 0 0;
+  }
+
+  .pdf-prompt-box.geo {
+    border-left-color: #2563eb;
+    background: #f8fbff;
+  }
+
+  /* -------------------- SNS CHANNELS -------------------- */
+  .pdf-ai-role-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5pt;
+    margin-bottom: 12pt;
+  }
+
+  .pdf-ai-role {
+    background: #f8fafc;
+    border: 0.6pt solid #cbd5e1;
+    border-radius: 5pt;
+    padding: 6pt 8pt;
+  }
+
+  .pdf-ai-role strong {
+    display: block;
+    font-size: 8.6pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 1.5pt;
+  }
+
+  .pdf-ai-role span {
+    display: block;
+    font-size: 7.8pt;
+    color: #475569;
+    line-height: 1.4;
+  }
+
+  .pdf-channel-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8pt;
+    padding: 8pt 11pt;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 6pt;
+    margin-bottom: 9pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .pdf-channel-num {
+    display: block;
+    font-size: 7.4pt;
+    font-weight: 700;
+    color: #fb923c;
+    letter-spacing: 0.08em;
+    margin-bottom: 2pt;
+  }
+
+  .pdf-channel-name {
+    font-size: 12pt;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .pdf-channel-slug {
+    font-size: 8pt;
+    color: #cbd5e1;
+    text-align: right;
+  }
+
+  .pdf-sns-prompt-card {
+    margin-bottom: 10pt;
+  }
+
+  .pdf-sns-prompt-head {
+    font-size: 9.6pt;
+    font-weight: 700;
+    color: #0f172a;
+    padding-left: 7pt;
+    border-left: 2.5pt solid #0f172a;
+    margin-bottom: 4pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* -------------------- INFLUENCER CHANNELS -------------------- */
+  .pdf-inf-header {
+    background: #f8fafc;
+    border: 0.75pt solid #cbd5e1;
+    border-left: 3.5pt solid #ea580c;
+    border-radius: 6pt;
+    padding: 9pt 11pt;
+    margin-bottom: 8pt;
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .pdf-inf-title {
+    font-size: 12pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 2pt 0 3pt 0;
+  }
+
+  .pdf-inf-sub {
+    font-size: 8.8pt;
+    color: #475569;
+    margin: 0 0 6pt 0;
+    line-height: 1.48;
+  }
+
+  .pdf-inf-budget {
+    font-size: 8.5pt;
+    color: #c2410c;
+    background: #fff7ed;
+    border: 0.6pt solid #fed7aa;
+    border-radius: 4pt;
+    padding: 4.5pt 8pt;
+    line-height: 1.45;
+  }
+
+  .pdf-sub-panel {
+    background: #ffffff;
+    border: 0.75pt solid #cbd5e1;
+    border-radius: 6pt;
+    padding: 8.5pt 10pt;
+    break-inside: avoid;
+  }
+
+  .pdf-sub-panel-title {
+    font-size: 9.4pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 5pt 0;
+    padding-bottom: 4pt;
+    border-bottom: 0.6pt solid #e2e8f0;
+  }
+
+  .pdf-bullet-list {
+    margin: 0;
+    padding-left: 13pt;
+    font-size: 8.7pt;
+    color: #1f2937;
+    line-height: 1.56;
+  }
+
+  .pdf-bullet-list li {
+    margin-bottom: 3.5pt;
+  }
+
+  .pdf-bullet-list li:last-child {
+    margin-bottom: 0;
+  }
+
+  .pdf-template-wrap {
+    margin-top: 8pt;
+  }
+
+  .pdf-template-title {
+    font-size: 9.2pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4pt;
+    break-after: avoid;
+  }
+
+  /* -------------------- AI AUTOMATION -------------------- */
+  .pdf-example-cmd {
+    margin-top: 5.5pt;
+    padding: 6pt 9pt;
+    background: #f8fafc;
+    border-left: 2.5pt solid #0f172a;
+    border-radius: 0 4pt 4pt 0;
+    font-size: 8.4pt;
+    color: #1e293b;
+    line-height: 1.52;
+    white-space: pre-line;
+  }
+
+  .pdf-promises-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5.5pt;
+  }
+
+  .pdf-promise-item {
+    background: #ecfdf5;
+    border: 0.6pt solid #a7f3d0;
+    border-radius: 5pt;
+    padding: 7pt 7.5pt;
+  }
+
+  .pdf-promise-badge {
+    display: inline-block;
+    font-size: 7.4pt;
+    font-weight: 800;
+    color: #047857;
+    background: #ffffff;
+    border: 0.6pt solid #6ee7b7;
+    border-radius: 3pt;
+    padding: 1pt 5pt;
+    margin-bottom: 4pt;
+  }
+
+  .pdf-promise-title {
+    font-size: 8.4pt;
+    font-weight: 800;
+    color: #064e3b;
+    line-height: 1.32;
+    margin-bottom: 3pt;
+  }
+
+  .pdf-promise-desc {
+    font-size: 7.7pt;
+    color: #065f46;
+    line-height: 1.44;
+  }
+
+  /* -------------------- COLOPHON FOOTER -------------------- */
+  .pdf-colophon {
+    margin-top: 18pt;
+    padding-top: 10pt;
+    border-top: 1.5pt solid #0f172a;
+    text-align: center;
+  }
+
+  .pdf-colophon-brand {
+    font-size: 9.4pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 3pt;
+  }
+
+  .pdf-colophon-meta {
+    font-size: 7.8pt;
+    color: #64748b;
+    line-height: 1.55;
   }
 }

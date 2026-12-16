@@ -214,6 +214,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // --- State Variables ---
   let generatedData = null;
+  let currentBlueprintMeta = null;
   let activePageData = null;
   let activeInfluencerFilter = 'all';
   let lastAnalyzedKey = '';
@@ -259,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (catEl) catEl.value = '외식/카페/프랜차이즈';
 
     generatedData = null;
+    currentBlueprintMeta = null;
     activePageData = null;
     activeInfluencerFilter = 'all';
     lastAnalyzedKey = '';
@@ -2856,9 +2858,29 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     }
 
     const cleanBrand = stripHtmlTags(brand) || '우리 브랜드';
+    const cleanCategory = stripHtmlTags(category || getResolvedCategory()) || '맞춤 업종';
     const cleanIdea = stripHtmlTags(idea) || '';
+    const cleanRegion = stripHtmlTags(region || (document.getElementById('input-region')?.value || '')) || '';
+    const cleanTarget = stripHtmlTags(target || (document.getElementById('input-target')?.value || '')) || '';
+    const cleanUrl = stripHtmlTags(extra.url || (document.getElementById('input-url')?.value || '')) || '';
+    const cleanStrength = stripHtmlTags(extra.strength || (document.getElementById('input-strength')?.value || '')) || '';
+    const cleanWeakness = stripHtmlTags(extra.weakness || (document.getElementById('input-weakness')?.value || '')) || '';
     const cleanBudget = stripHtmlTags(extra.budget || (document.getElementById('input-budget')?.value || ''));
     const cleanConcern = stripHtmlTags(extra.concern || (document.getElementById('input-concern')?.value || ''));
+
+    currentBlueprintMeta = {
+      brand: cleanBrand,
+      category: cleanCategory,
+      idea: cleanIdea,
+      region: cleanRegion,
+      target: cleanTarget,
+      url: cleanUrl,
+      strength: cleanStrength,
+      weakness: cleanWeakness,
+      concern: cleanConcern,
+      budget: cleanBudget,
+      generatedAt: new Date()
+    };
 
     displayProjectName.textContent = `${cleanBrand} (${cleanIdea.length > 20 ? cleanIdea.substring(0, 18) + '...' : cleanIdea})`;
     displayProjectTarget.textContent = `고민: ${cleanConcern || '맞춤 마케팅 성장'} | 월 예산: ${cleanBudget || '맞춤 배분'}`;
@@ -3099,6 +3121,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const autoData = (data.ai_automation && Array.isArray(data.ai_automation.sns_pipeline))
       ? data.ai_automation
       : getLocalBlueprint(brand, category, idea, region, target, extra.concern || '', extra).ai_automation;
+    if (autoData) {
+      data.ai_automation = autoData;
+    }
     if (autoData) {
       if (automationHeroTitle && autoData.hero_title) {
         automationHeroTitle.textContent = autoData.hero_title;
@@ -3557,7 +3582,657 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     alert(`'${brand}' 마케팅 전략이 상단 [보관함]에 안전하게 저장되었습니다. (${quotaMsg})`);
   });
 
-  // --- Export Marketing Strategy PDF Report ---
+  // --- Export Marketing Strategy PDF Report (Full 6-Chapter Executive A4 Edition) ---
+  function decodeBasicEntities(s) {
+    return String(s || '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'");
+  }
+
+  function formatPdfRichText(raw) {
+    if (raw == null) return '';
+    let str = String(raw);
+    const tokens = [];
+    const stash = (html) => {
+      const key = `%%PDFTOK${tokens.length}%%`;
+      tokens.push(html);
+      return key;
+    };
+    str = str
+      .replace(/<br\s*\/?>/gi, () => stash('<br>'))
+      .replace(/<strong\b[^>]*>([\s\S]*?)<\/strong>/gi, (_, inner) => stash(`<strong>${escapeHtml(decodeBasicEntities(stripHtmlTags(inner)))}</strong>`))
+      .replace(/<b\b[^>]*>([\s\S]*?)<\/b>/gi, (_, inner) => stash(`<strong>${escapeHtml(decodeBasicEntities(stripHtmlTags(inner)))}</strong>`))
+      .replace(/<sup\b[^>]*>([\s\S]*?)<\/sup>/gi, (_, inner) => stash(`<sup class="tai-sup">${escapeHtml(decodeBasicEntities(stripHtmlTags(inner)))}</sup>`));
+    str = escapeHtml(decodeBasicEntities(str));
+    str = str.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    str = str.replace(/%%PDFTOK(\d+)%%/g, (_, idx) => tokens[Number(idx)] || '');
+    return str;
+  }
+
+  function formatPdfDate(dateObj) {
+    const d = dateObj instanceof Date && !Number.isNaN(dateObj.getTime()) ? dateObj : new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}.${m}.${day}`;
+  }
+
+  function cleanPdfChannelTitle(raw) {
+    return String(raw || '').replace(/^[📝▶️📸🎵🥕⚡✨🎯🔥💡📌📊]+\s*/u, '').trim();
+  }
+
+  function buildPrintReportHtml(data, meta) {
+    const brandVal = meta.brand || '우리 브랜드';
+    const categoryVal = meta.category || '맞춤 업종';
+    const ideaVal = meta.idea || '-';
+    const regionVal = meta.region || '전국 / 온라인';
+    const urlVal = meta.url || '';
+    const strengthVal = meta.strength || '-';
+    const weaknessVal = meta.weakness || '';
+    const targetVal = meta.target || '-';
+    const concernVal = meta.concern || '맞춤 마케팅 성장';
+    const budgetVal = meta.budget || '맞춤 배분';
+    const reportDate = formatPdfDate(meta.generatedAt);
+
+    const localFallback = getLocalBlueprint(brandVal, categoryVal, ideaVal, regionVal, targetVal, concernVal, {
+      url: urlVal,
+      strength: strengthVal,
+      weakness: weaknessVal,
+      concern: concernVal,
+      budget: budgetVal
+    });
+
+    const bs = (data.brand_story && Array.isArray(data.brand_story.sections) && data.brand_story.sections.length > 0)
+      ? data.brand_story
+      : localFallback.brand_story;
+    const seo = (data.seo_marketing && Array.isArray(data.seo_marketing.golden_keywords))
+      ? data.seo_marketing
+      : localFallback.seo_marketing;
+    const aiSearch = (data.ai_search_strategy && Array.isArray(data.ai_search_strategy.aeo_strategies))
+      ? data.ai_search_strategy
+      : localFallback.ai_search_strategy;
+    const sns = (data.sns_channels && Array.isArray(data.sns_channels.pages) && data.sns_channels.pages.length > 0)
+      ? data.sns_channels
+      : ((data.sitemap_ia && Array.isArray(data.sitemap_ia.pages) && data.sitemap_ia.pages.length > 0)
+        ? data.sitemap_ia
+        : localFallback.sns_channels);
+    const inf = (data.influencer_marketing && Array.isArray(data.influencer_marketing.channels) && data.influencer_marketing.channels.length > 0)
+      ? data.influencer_marketing
+      : localFallback.influencer_marketing;
+    const autoData = (data.ai_automation && Array.isArray(data.ai_automation.sns_pipeline) && data.ai_automation.sns_pipeline.length > 0)
+      ? data.ai_automation
+      : localFallback.ai_automation;
+
+    const symbolSvg = `
+      <svg class="pdf-brand-symbol" viewBox="0 0 100 92" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="pdf-mm-grad" x1="8" y1="68" x2="92" y2="54" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#5B3CF6"/>
+            <stop offset="48%" stop-color="#2975EC"/>
+            <stop offset="100%" stop-color="#14C0A3"/>
+          </linearGradient>
+        </defs>
+        <polyline points="13.7,74.4 28.6,30.9 50.4,67.9 73.5,35.5 86.9,74.4" stroke="url(#pdf-mm-grad)" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <circle cx="13.7" cy="74.4" r="7.4" fill="url(#pdf-mm-grad)"/>
+        <circle cx="28.6" cy="30.9" r="7.4" fill="url(#pdf-mm-grad)"/>
+        <circle cx="50.4" cy="67.9" r="7.4" fill="url(#pdf-mm-grad)"/>
+        <circle cx="86.9" cy="74.4" r="7.4" fill="url(#pdf-mm-grad)"/>
+        <circle cx="28.6" cy="30.9" r="3.2" fill="#ffffff"/>
+        <circle cx="50.4" cy="67.9" r="3.2" fill="#ffffff"/>
+        <circle cx="86.9" cy="74.4" r="3.2" fill="#ffffff"/>
+        <path fill-rule="evenodd" fill="url(#pdf-mm-grad)" d="M 76 41.2 C 74.7 41.2 65 28.2 65 20 A 11 11 0 1 1 87 20 C 87 28.2 77.3 41.2 76 41.2 Z M 76 15.1 A 4.9 4.9 0 1 0 76 24.9 A 4.9 4.9 0 1 0 76 15.1 Z"/>
+      </svg>
+    `;
+
+    // Profile rows for cover table
+    const profileRows = [
+      { label: '상호명 (브랜드명)', value: brandVal },
+      { label: '업종 / 상권·채널', value: `${categoryVal}  ·  ${regionVal}` },
+      { label: '주력 상품 · 서비스', value: ideaVal },
+      ...(urlVal ? [{ label: '공식 링크', value: urlVal }] : []),
+      { label: '강점 및 차별점', value: strengthVal },
+      ...(weaknessVal ? [{ label: '단점 및 보완 포인트', value: weaknessVal }] : []),
+      { label: '핵심 타겟 고객', value: targetVal },
+      { label: '현재 시급한 고민', value: concernVal },
+      { label: '월 마케팅 예산', value: budgetVal }
+    ];
+
+    const profileRowsHtml = profileRows.map(row => `
+      <tr>
+        <th>${escapeHtml(row.label)}</th>
+        <td>${escapeHtml(row.value)}</td>
+      </tr>
+    `).join('');
+
+    const headlineQuote = bs.headline || (seo.meta_tags && seo.meta_tags.title) || `${brandVal} 맞춤형 실전 마케팅 전략 설계도`;
+
+    // CHAPTER 01: Brand Story
+    const storySectionsHtml = (bs.sections || []).map((sec, idx) => `
+      <article class="pdf-card pdf-story-card">
+        <div class="pdf-story-head">
+          <span class="pdf-step-pill">${String(idx + 1).padStart(2, '0')}</span>
+          <div>
+            <h4 class="pdf-card-title">${escapeHtml(sec.heading)}</h4>
+            ${sec.subheading ? `<div class="pdf-story-sub">${escapeHtml(sec.subheading)}</div>` : ''}
+          </div>
+        </div>
+        <div class="pdf-body-text pdf-preline">${formatPdfRichText(sec.body)}</div>
+      </article>
+    `).join('');
+
+    const storyPromptHtml = bs.unified_prompt ? `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">1-2. 브랜드 스토리 통합 마스터 프롬프트</h3>
+        <p class="pdf-subsection-desc">아래 통합 프롬프트를 복사해 <strong>ChatGPT · Gemini · Claude</strong>에 붙여넣고 구체적인 에피소드·수치만 보완하면 다양한 톤앤매너의 브랜드 스토리를 무제한 확장할 수 있습니다.</p>
+        <pre class="pdf-prompt-box">${escapeHtml(bs.unified_prompt)}</pre>
+      </div>
+    ` : '';
+
+    // CHAPTER 02: Search Portal Marketing
+    const visitReasons = seo.visit_reasons || {};
+    const visitReasonList = Array.isArray(visitReasons.reasons) ? visitReasons.reasons : [];
+    const visitReasonsHtml = `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-1. 우리 브랜드를 선택해야 하는 이유</h3>
+        ${(visitReasons.intro || seo.target_analysis) ? `<div class="pdf-callout-neutral">${formatPdfRichText(visitReasons.intro || seo.target_analysis)}</div>` : ''}
+        ${visitReasonList.length > 0 ? `
+          <div class="pdf-grid-3">
+            ${visitReasonList.map((r, i) => `
+              <div class="pdf-mini-card">
+                <div class="pdf-mini-num">REASON 0${i + 1}</div>
+                <div class="pdf-mini-title">${escapeHtml(r.title)}</div>
+                <p class="pdf-mini-desc">${formatPdfRichText(r.detail)}</p>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    const keywordsList = (seo.golden_keywords || []).slice(0, 10);
+    const keywordsHtml = `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-2. 핵심 공략 추천 후보 키워드 TOP 10</h3>
+        <p class="pdf-subsection-desc">브랜드·업종 분석 기반 추천 후보 키워드입니다. 실제 월간 검색량과 경쟁강도는 <strong>네이버 검색광고(네이버 애즈) · 구글 애즈 키워드 플래너</strong>에서 조회 후 최종 확정하세요.</p>
+        <div class="pdf-keyword-grid">
+          ${keywordsList.map((kw, i) => `
+            <div class="pdf-keyword-item">
+              <span class="pdf-kw-rank">${String(i + 1).padStart(2, '0')}</span>
+              <span class="pdf-kw-text">${escapeHtml(kw)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="pdf-tip-banner">
+          <strong>매출 올리는 키워드 3단계 추출법:</strong>
+          ① 네이버·구글 검색창 자동완성어 및 하단 연관검색어 수집 →
+          ② 네이버 애즈 [도구 &gt; 키워드 도구]에서 월 검색량 500~3,000건·경쟁강도 낮음/중간 세부키워드 선별 →
+          ③ 구글 애즈 키워드 플래너로 유튜브·구글 확장 트렌드 교차 확인
+        </div>
+      </div>
+    `;
+
+    const metaPreviewHtml = (seo.meta_tags && (seo.meta_tags.title || seo.meta_tags.description)) ? `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-3. 검색 결과 노출 미리보기 (SEO 메타 태그 기준)</h3>
+        <div class="pdf-serp-preview">
+          <div class="pdf-serp-url">${escapeHtml(urlVal || `https://marketingmap.co.kr/${brandVal.replace(/\s+/g, '-')}`)}</div>
+          <div class="pdf-serp-title">${escapeHtml(seo.meta_tags.title || '')}</div>
+          <div class="pdf-serp-desc">${escapeHtml(seo.meta_tags.description || '')}</div>
+        </div>
+      </div>
+    ` : '';
+
+    const placeOptList = Array.isArray(seo.place_optimization) ? seo.place_optimization : [];
+    const placeOptHtml = placeOptList.length > 0 ? `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-4. 네이버 플레이스 상위 노출 최적화 5단계</h3>
+        <p class="pdf-subsection-desc">네이버 플레이스 순위는 <strong>정확도(키워드 일치) · 인기도(저장·리뷰·클릭) · 최신성(소식·정보 업데이트)</strong>으로 결정됩니다.</p>
+        <div class="pdf-stack">
+          ${placeOptList.map((p, idx) => `
+            <div class="pdf-card pdf-compact-card">
+              <div class="pdf-card-head-row">
+                <div class="pdf-card-head-left">
+                  <span class="pdf-step-pill">${escapeHtml(p.step || String(idx + 1).padStart(2, '0'))}</span>
+                  <h4 class="pdf-card-title">${escapeHtml(p.title)}</h4>
+                </div>
+                ${p.priority ? `<span class="pdf-badge-orange">${escapeHtml(p.priority)}</span>` : ''}
+              </div>
+              <p class="pdf-body-text">${formatPdfRichText(p.howTo)}</p>
+              ${p.tip ? `<div class="pdf-inline-tip"><strong>핵심 팁</strong> · ${formatPdfRichText(p.tip)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const adStrategyList = Array.isArray(seo.keyword_ad_strategy) ? seo.keyword_ad_strategy : [];
+    const adStrategyHtml = adStrategyList.length > 0 ? `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-5. 키워드 광고 우선순위 전략 (월 예산 기준: ${escapeHtml(budgetVal)})</h3>
+        <div class="pdf-stack">
+          ${adStrategyList.map(ad => `
+            <div class="pdf-card pdf-ad-card">
+              <div class="pdf-card-head-row">
+                <div class="pdf-card-head-left">
+                  <span class="pdf-rank-pill">${escapeHtml(ad.rank)}순위</span>
+                  <div>
+                    <div class="pdf-meta-kicker">${escapeHtml(ad.badge || '')}${ad.platform ? ` · ${escapeHtml(ad.platform)}` : ''}</div>
+                    <h4 class="pdf-card-title">${escapeHtml(ad.modelName)}</h4>
+                  </div>
+                </div>
+                ${ad.budgetShare ? `<span class="pdf-badge-dark">${escapeHtml(ad.budgetShare)}</span>` : ''}
+              </div>
+              <p class="pdf-body-text">${formatPdfRichText(ad.reason)}</p>
+              ${Array.isArray(ad.sampleKeywords) && ad.sampleKeywords.length > 0 ? `
+                <div class="pdf-pill-row">
+                  <span class="pdf-pill-label">추천 세부키워드</span>
+                  ${ad.sampleKeywords.map(k => `<span class="pdf-tag-chip"># ${escapeHtml(k)}</span>`).join('')}
+                </div>
+              ` : ''}
+              ${ad.actionTip ? `<div class="pdf-inline-tip"><strong>운영 팁</strong> · ${formatPdfRichText(ad.actionTip)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const funnelList = Array.isArray(seo.conversion_funnel) ? seo.conversion_funnel : [];
+    const funnelHtml = funnelList.length > 0 ? `
+      <div class="pdf-subsection">
+        <h3 class="pdf-subsection-title">2-6. 이영현 교수의 소비자 심리 5단계 마케팅 로드맵 3<sup class="tai-sup">T</sup>AI 전략</h3>
+        <div class="pdf-3tai-manifesto">
+          <div class="pdf-3tai-head">
+            <span class="pdf-badge-dark">3<sup class="tai-sup">T</sup>AI 전략</span>
+            <strong>Trigger(계기) → Target(목표) → Thinking(생각) → Action(실행) → Introspection(자기성찰)</strong>
+          </div>
+          <p class="pdf-body-text">
+            소비자는 어떤 <strong>계기(Trigger)</strong>를 통해 <strong>목표(Target)</strong> 의식이 생기고, 목표를 이루기 위해 <strong>AI · 검색포털</strong>로 비교·검증하는 <strong>생각(Thinking)</strong> 과정을 거쳐 <strong>구매(Action)</strong>에 이릅니다.
+            구매 후 만족도에 따라 <strong>자기성찰(Introspection)</strong>을 거치며 지인 추천·후기(선플) 또는 악플로 표출됩니다.
+            <span class="pdf-book-ref">(참고 도서: 이영현 교수 저서 『동두천 장미미용실』)</span>
+          </p>
+        </div>
+        <div class="pdf-stack">
+          ${funnelList.map((st, idx) => `
+            <div class="pdf-card pdf-funnel-card">
+              <div class="pdf-funnel-head">
+                <span class="pdf-step-pill dark">STEP 0${idx + 1}</span>
+                <h4 class="pdf-card-title">${escapeHtml(st.step)}</h4>
+              </div>
+              <p class="pdf-body-text">${formatPdfRichText(st.action)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    // CHAPTER 03: AI Search (AEO 5 + GEO 5)
+    const aeoList = Array.isArray(aiSearch.aeo_strategies) ? aiSearch.aeo_strategies : [];
+    const geoList = Array.isArray(aiSearch.geo_strategies) ? aiSearch.geo_strategies : [];
+
+    const aeoCardsHtml = aeoList.map((item, idx) => `
+      <article class="pdf-card pdf-aeo-card">
+        <div class="pdf-card-head-row">
+          <div class="pdf-card-head-left">
+            <span class="pdf-badge-orange">AEO 0${escapeHtml(item.num || idx + 1)}</span>
+            <h4 class="pdf-card-title">${escapeHtml(item.title)}</h4>
+          </div>
+        </div>
+        ${item.targetQuestion ? `<div class="pdf-qa-question"><strong>고객 질문:</strong> ${escapeHtml(item.targetQuestion)}</div>` : ''}
+        <pre class="pdf-prompt-box">${escapeHtml(item.copyText || '')}</pre>
+        ${item.placementTip ? `<div class="pdf-inline-tip"><strong>적용 위치</strong> · ${formatPdfRichText(item.placementTip)}</div>` : ''}
+      </article>
+    `).join('');
+
+    const geoCardsHtml = geoList.map((item, idx) => {
+      const cleanGeoTitle = String(item.title || '').replace('(Perplexity · Claude · ChatGPT용)', '(ChatGPT · Gemini 등)');
+      return `
+        <article class="pdf-card pdf-geo-card">
+          <div class="pdf-card-head-row">
+            <div class="pdf-card-head-left">
+              <span class="pdf-badge-blue">GEO 0${escapeHtml(item.num || idx + 1)}</span>
+              <h4 class="pdf-card-title">${escapeHtml(cleanGeoTitle)}</h4>
+            </div>
+          </div>
+          ${item.scenario ? `<div class="pdf-qa-scenario">${escapeHtml(item.scenario)}</div>` : ''}
+          <pre class="pdf-prompt-box geo">${escapeHtml(item.copyText || '')}</pre>
+          ${item.citationPoint ? `<div class="pdf-inline-tip blue"><strong>AI 인용 포인트</strong> · ${formatPdfRichText(item.citationPoint)}</div>` : ''}
+        </article>
+      `;
+    }).join('');
+
+    // CHAPTER 04: SNS 5 Channels
+    const snsPages = Array.isArray(sns.pages) ? sns.pages : [];
+    const snsChannelsHtml = snsPages.map((page, pIdx) => {
+      const chName = cleanPdfChannelTitle(page.page_name);
+      const sectionsHtml = (page.sections || []).map(sec => `
+        <div class="pdf-sns-prompt-card">
+          <div class="pdf-sns-prompt-head">${escapeHtml(sec.name)}</div>
+          <pre class="pdf-prompt-box">${formatPdfRichText(sec.guide || '')}</pre>
+        </div>
+      `).join('');
+      return `
+        <div class="pdf-sns-channel-block${pIdx > 0 ? ' pdf-channel-break' : ''}">
+          <div class="pdf-channel-banner">
+            <div>
+              <span class="pdf-channel-num">SNS CHANNEL 0${pIdx + 1}</span>
+              <h3 class="pdf-channel-name">${escapeHtml(chName)}</h3>
+            </div>
+            ${page.url_slug ? `<span class="pdf-channel-slug">${escapeHtml(page.url_slug)}</span>` : ''}
+          </div>
+          ${sectionsHtml}
+        </div>
+      `;
+    }).join('');
+
+    // CHAPTER 05: Influencer Marketing (4 Channels + FTC Notice + Full Templates)
+    const infChannels = Array.isArray(inf.channels) ? inf.channels : [];
+    const infChannelsHtml = infChannels.map((ch, idx) => `
+      <article class="pdf-inf-channel-block${idx > 0 ? ' pdf-channel-break' : ''}">
+        <div class="pdf-inf-header">
+          <div>
+            ${ch.badge ? `<div class="pdf-meta-kicker orange">${escapeHtml(ch.badge)}</div>` : ''}
+            <h3 class="pdf-inf-title">${escapeHtml(ch.title)}</h3>
+            ${ch.subtitle ? `<p class="pdf-inf-sub">${escapeHtml(ch.subtitle)}</p>` : ''}
+          </div>
+          ${ch.budgetTip ? `<div class="pdf-inf-budget"><strong>권장 운영:</strong> ${escapeHtml(ch.budgetTip)}</div>` : ''}
+        </div>
+        <div class="pdf-grid-2">
+          <div class="pdf-sub-panel">
+            <h4 class="pdf-sub-panel-title">실전 활용 전략</h4>
+            <ul class="pdf-bullet-list">
+              ${(ch.howToUse || []).map(x => `<li>${formatPdfRichText(x)}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="pdf-sub-panel">
+            <h4 class="pdf-sub-panel-title">선별 기준 및 필수 가이드라인</h4>
+            <ul class="pdf-bullet-list">
+              ${(ch.selectionCriteria || []).map(x => `<li><strong>[선별]</strong> ${formatPdfRichText(x)}</li>`).join('')}
+              ${(ch.guidelines || []).map(x => `<li><strong>[가이드]</strong> ${formatPdfRichText(x)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+        ${ch.templateText ? `
+          <div class="pdf-template-wrap">
+            <div class="pdf-template-title">${escapeHtml(ch.templateTitle || '실전 섭외 · 운영 템플릿')}</div>
+            <pre class="pdf-prompt-box">${escapeHtml(ch.templateText)}</pre>
+          </div>
+        ` : ''}
+      </article>
+    `).join('');
+
+    // CHAPTER 06: AI Marketing Automation (Aside AI · Pickle)
+    const prepItemsHtml = (autoData.prep_items || []).map(item => `
+      <div class="pdf-card pdf-compact-card">
+        <div class="pdf-card-head-left" style="margin-bottom:4pt;">
+          <span class="pdf-step-pill">${escapeHtml(item.num)}</span>
+          <h4 class="pdf-card-title">${escapeHtml(item.title)}</h4>
+        </div>
+        <p class="pdf-body-text">${formatPdfRichText(item.body)}</p>
+        ${item.example ? `<div class="pdf-example-cmd">${escapeHtml(item.example)}</div>` : ''}
+      </div>
+    `).join('');
+
+    const designRulesHtml = (autoData.design_rules || []).map(r => `<li>${formatPdfRichText(r)}</li>`).join('');
+    const keywordStepsHtml = (autoData.keyword_steps || []).map(k => `<li>${formatPdfRichText(k)}</li>`).join('');
+
+    const snsPipelineHtml = (autoData.sns_pipeline || []).map(stage => `
+      <div class="pdf-card pdf-compact-card">
+        <div class="pdf-card-head-left" style="margin-bottom:4pt;">
+          <span class="pdf-badge-dark">${escapeHtml(stage.step)}</span>
+          <h4 class="pdf-card-title">${escapeHtml(stage.title)}</h4>
+        </div>
+        <ul class="pdf-bullet-list">
+          ${(stage.points || []).map(pt => `<li>${formatPdfRichText(pt)}</li>`).join('')}
+        </ul>
+        ${stage.command ? `<div class="pdf-example-cmd">${escapeHtml(stage.command)}</div>` : ''}
+      </div>
+    `).join('');
+
+    const promisesHtml = (autoData.promises || []).map(pr => `
+      <div class="pdf-promise-item">
+        <span class="pdf-promise-badge">${escapeHtml(pr.num)}</span>
+        <div class="pdf-promise-title">${escapeHtml(pr.title)}</div>
+        <div class="pdf-promise-desc">${escapeHtml(pr.desc)}</div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="pdf-document">
+        <!-- ==================== COVER PAGE ==================== -->
+        <section class="pdf-cover">
+          <div class="pdf-cover-top">
+            <div class="pdf-cover-brand">
+              ${symbolSvg}
+              <div>
+                <div class="pdf-cover-brand-name">MARKETINGMAP</div>
+                <div class="pdf-cover-brand-sub">AI MARKETING BLUEPRINT STUDIO</div>
+              </div>
+            </div>
+            <div class="pdf-cover-date">
+              <span>발행일</span>
+              <strong>${escapeHtml(reportDate)}</strong>
+            </div>
+          </div>
+
+          <div class="pdf-cover-accent-rule"></div>
+
+          <div class="pdf-cover-hero">
+            <div class="pdf-cover-kicker">${escapeHtml(categoryVal)} · CUSTOM STRATEGY REPORT</div>
+            <h1 class="pdf-cover-title">${escapeHtml(brandVal)}</h1>
+            <div class="pdf-cover-subtitle">맞춤형 실전 마케팅 종합 전략서</div>
+            <blockquote class="pdf-cover-quote">“ ${escapeHtml(headlineQuote)} ”</blockquote>
+          </div>
+
+          <div class="pdf-cover-profile">
+            <div class="pdf-cover-section-label">BRAND PROFILE SUMMARY · 브랜드 기본 진단 프로필</div>
+            <table class="pdf-profile-table">
+              <tbody>${profileRowsHtml}</tbody>
+            </table>
+          </div>
+
+          <div class="pdf-cover-toc">
+            <div class="pdf-cover-section-label">REPORT CONTENTS · 전체 전략서 목차 (6대 핵심 영역)</div>
+            <div class="pdf-toc-grid">
+              <div class="pdf-toc-item"><span>01</span><div><strong>브랜드 스토리</strong><small>완성형 소개 문서 · 통합 마스터 프롬프트</small></div></div>
+              <div class="pdf-toc-item"><span>02</span><div><strong>검색 포털 마케팅 전략</strong><small>선택 이유 · TOP 10 키워드 · 플레이스 · 광고 · 3<sup class="tai-sup">T</sup>AI</small></div></div>
+              <div class="pdf-toc-item"><span>03</span><div><strong>AI 추천(AEO · GEO) 전략</strong><small>즉답 노출 AEO 5선 · 생성형 AI 추천 GEO 5선</small></div></div>
+              <div class="pdf-toc-item"><span>04</span><div><strong>SNS 채널별 마케팅 전략</strong><small>블로그 · 유튜브 · 인스타그램 · 틱톡 · 당근 프롬프트</small></div></div>
+              <div class="pdf-toc-item"><span>05</span><div><strong>인플루언서 마케팅 전략</strong><small>블로그 체험단 · 인스타 · 유튜버 · PPL &amp; 섭외 템플릿</small></div></div>
+              <div class="pdf-toc-item"><span>06</span><div><strong>AI 마케팅 자동화 구축</strong><small>어사이드AI · 피클 블로그/SNS 자동화 &amp; 마스터 지침서</small></div></div>
+            </div>
+          </div>
+
+          <div class="pdf-cover-footer">
+            <div>Designed by <strong>AI Assistant Audrey</strong> (이영현 교수 30년 실전 노하우 기반)</div>
+            <div>MarketingMap Studio · marketingmap.co.kr</div>
+          </div>
+        </section>
+
+        <!-- ==================== CHAPTER 01: BRAND STORY ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 01</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · MARKETING BLUEPRINT</span>
+            </div>
+            <h2 class="pdf-chapter-title">브랜드 스토리 (Brand Story)</h2>
+            <p class="pdf-chapter-lead">홈페이지 · 네이버 스마트플레이스 · 공식 블로그 소개글에 바로 적용하는 완성형 브랜드 스토리와 확장용 통합 마스터 프롬프트입니다.</p>
+          </header>
+
+          <div class="pdf-subsection">
+            <h3 class="pdf-subsection-title">1-1. 바로 복사해 쓰는 브랜드 스토리 완성본</h3>
+            ${bs.headline ? `<div class="pdf-story-headline">${escapeHtml(bs.headline)}</div>` : ''}
+            <div class="pdf-stack">${storySectionsHtml}</div>
+          </div>
+
+          ${storyPromptHtml}
+        </section>
+
+        <!-- ==================== CHAPTER 02: SEARCH PORTAL ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 02</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · SEARCH PORTAL MARKETING</span>
+            </div>
+            <h2 class="pdf-chapter-title">검색 포털 마케팅 전략</h2>
+            <p class="pdf-chapter-lead">네이버·구글 검색 유입을 실제 문의와 매출로 전환하는 브랜드 강점, 핵심 키워드, 플레이스 최적화, 광고 우선순위 및 3<sup class="tai-sup">T</sup>AI 로드맵입니다.</p>
+          </header>
+
+          ${visitReasonsHtml}
+          ${keywordsHtml}
+          ${metaPreviewHtml}
+          ${placeOptHtml}
+          ${adStrategyHtml}
+          ${funnelHtml}
+        </section>
+
+        <!-- ==================== CHAPTER 03: AI SEARCH (AEO / GEO) ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 03</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · AI SEARCH OPTIMIZATION</span>
+            </div>
+            <h2 class="pdf-chapter-title">AI 추천(AEO · GEO) 전략</h2>
+            <p class="pdf-chapter-lead">ChatGPT · Gemini · 네이버 AI 브리핑 · Perplexity가 고객의 추천 질문에 우리 브랜드를 1순위로 인용·추천하도록 설계된 문답 10선입니다.</p>
+          </header>
+
+          <div class="pdf-steps-bar">
+            <div class="pdf-steps-bar-item"><strong>STEP 01</strong><span>실제 주소·가격·영업시간 등 팩트 수치만 보완</span></div>
+            <div class="pdf-steps-bar-item"><strong>STEP 02</strong><span>플레이스 상세설명 · 블로그 Q&amp;A · 홈페이지 FAQ · SNS 고정글에 등록</span></div>
+            <div class="pdf-steps-bar-item"><strong>STEP 03</strong><span>첫 문장 결론 선제시 + 객관적 수치·위치·차별점 유지</span></div>
+          </div>
+
+          <div class="pdf-subsection">
+            <h3 class="pdf-subsection-title">3-1. AEO (Answer Engine Optimization) 노출 전략 5선</h3>
+            <p class="pdf-subsection-desc">고객이 AI와 검색창에 던지는 질문에 <strong>즉답(Direct Answer)</strong> 형태로 1순위 노출되도록 설계된 문답 콘텐츠 5선입니다.</p>
+            <div class="pdf-stack">${aeoCardsHtml}</div>
+          </div>
+
+          <div class="pdf-subsection pdf-channel-break">
+            <h3 class="pdf-subsection-title">3-2. GEO (Generative Engine Optimization) 추천 전략 5선</h3>
+            <p class="pdf-subsection-desc">ChatGPT · Gemini 등 생성형 AI가 <strong>"어디가 제일 좋아? 추천해 줘"</strong>라는 질문에 우리 브랜드를 1순위 후보로 인용하도록 만드는 5가지 전략 문구입니다.</p>
+            <div class="pdf-stack">${geoCardsHtml}</div>
+          </div>
+        </section>
+
+        <!-- ==================== CHAPTER 04: SNS 5 CHANNELS ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 04</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · SNS CHANNELS PLAYBOOK</span>
+            </div>
+            <h2 class="pdf-chapter-title">SNS 채널별 마케팅 전략 (5대 채널 프롬프트)</h2>
+            <p class="pdf-chapter-lead">블로그 · 유튜브 · 인스타그램 · 틱톡 · 당근 5대 채널의 계정 세팅, 30일 기획표, 원고·대본 제작을 즉시 실행하는 AI 마스터 프롬프트입니다.</p>
+          </header>
+
+          <div class="pdf-ai-role-grid">
+            <div class="pdf-ai-role"><strong>ChatGPT</strong><span>기획 · 대본 · 카피 · 프로모션 다각도 생성</span></div>
+            <div class="pdf-ai-role"><strong>Google Gemini</strong><span>검색 트렌드 · 멀티모달 · 지역 상권 기반 기획</span></div>
+            <div class="pdf-ai-role"><strong>Claude</strong><span>자연스러운 한국어 블로그(AEO·GEO) 장문 칼럼</span></div>
+            <div class="pdf-ai-role"><strong>Perplexity</strong><span>최신 통계·사례 리서치 및 출처 기반 GEO 보강</span></div>
+            <div class="pdf-ai-role"><strong>뤼튼 (Wrtn)</strong><span>플레이스 소개글·블로그·당근 한국형 문구 다듬기</span></div>
+            <div class="pdf-ai-role"><strong>Vrew · 미리캔버스</strong><span>AI 쇼츠·릴스 자동 자막 편집 및 카드뉴스·썸네일</span></div>
+          </div>
+
+          ${snsChannelsHtml}
+        </section>
+
+        <!-- ==================== CHAPTER 05: INFLUENCER MARKETING ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 05</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · INFLUENCER &amp; VIRAL STRATEGY</span>
+            </div>
+            <h2 class="pdf-chapter-title">인플루언서 마케팅 전략</h2>
+            <p class="pdf-chapter-lead">검색 노출 → 신뢰 검증 → 실제 매출 전환으로 이어지는 4대 인플루언서 채널(블로그 체험단 · 인스타그램 · 유튜버 · PPL) 실전 가이드와 섭외 템플릿입니다.</p>
+          </header>
+
+          ${inf.overview ? `<div class="pdf-callout-neutral">${formatPdfRichText(inf.overview)}</div>` : ''}
+
+          <div class="pdf-legal-notice">
+            <strong>표시·광고 규정 필수 안내 (공정거래위원회 심사지침):</strong>
+            제품·서비스 무료 제공, 할인, 소정의 원고료 등 경제적 대가를 제공하고 후기·체험단·PPL을 진행할 경우, 공정거래위원회 「추천·보증 등에 관한 표시·광고 심사지침」에 따라 콘텐츠 상단·본문에 <strong>경제적 이해관계(광고·협찬·제공 사실)를 명확히 표시</strong>해야 합니다.
+          </div>
+
+          ${infChannelsHtml}
+        </section>
+
+        <!-- ==================== CHAPTER 06: AI AUTOMATION ==================== -->
+        <section class="pdf-chapter">
+          <header class="pdf-chapter-header">
+            <div class="pdf-chapter-meta">
+              <span class="pdf-chapter-num">CHAPTER 06</span>
+              <span class="pdf-chapter-brand">${escapeHtml(brandVal)} · AI MARKETING AUTOMATION</span>
+            </div>
+            <h2 class="pdf-chapter-title">AI 마케팅 자동화 구축 설계도</h2>
+            <p class="pdf-chapter-lead">${escapeHtml(autoData.hero_title || `${brandVal} 맞춤형 브라우저형 AI(어사이드AI · 피클) 마케팅 자동화 실행 설계도`)}</p>
+          </header>
+
+          ${autoData.overview_html ? `<div class="pdf-callout-neutral">${formatPdfRichText(autoData.overview_html)}</div>` : ''}
+
+          <div class="pdf-grid-2" style="margin-bottom:12pt;">
+            <div class="pdf-sub-panel">
+              <h4 class="pdf-sub-panel-title">어사이드AI (Aside AI) · PC 로컬 브라우저형</h4>
+              <p class="pdf-body-text">내 PC 브라우저에 AI가 직접 내장되어 기존 로그인 상태(네이버 블로그·워드프레스·SNS 스튜디오) 그대로 클릭·글쓰기·사진 업로드·임시저장을 안정적으로 수행합니다.</p>
+            </div>
+            <div class="pdf-sub-panel">
+              <h4 class="pdf-sub-panel-title">피클 (Pickle) · 클라우드·모바일 브라우저형</h4>
+              <p class="pdf-body-text">클라우드 가상 브라우저를 직접 띄워 로그인·마우스·키보드를 조작하므로, PC를 켜두지 않아도 백그라운드에서 자료 조사·블로그/SNS 초안 세팅·업로드 준비를 대행합니다.</p>
+            </div>
+          </div>
+
+          <div class="pdf-subsection">
+            <h3 class="pdf-subsection-title">6-1. ${escapeHtml(String(autoData.blog_title || `${brandVal} 블로그 글쓰기 자동화`).replace(/^\d{2}\.\s*/, ''))}</h3>
+            <div class="pdf-stack">${prepItemsHtml}</div>
+            <div class="pdf-grid-2" style="margin-top:8pt;">
+              <div class="pdf-sub-panel">
+                <h4 class="pdf-sub-panel-title">블로그 고정 디자인 &amp; 모바일 가독성 규칙</h4>
+                <ul class="pdf-bullet-list">${designRulesHtml}</ul>
+              </div>
+              <div class="pdf-sub-panel">
+                <h4 class="pdf-sub-panel-title">데이터 기반 3단계 키워드 선정 &amp; 누적 학습</h4>
+                <ul class="pdf-bullet-list">${keywordStepsHtml}</ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="pdf-subsection">
+            <h3 class="pdf-subsection-title">6-2. ${escapeHtml(String(autoData.sns_title || `${brandVal} SNS 콘텐츠 기획 · 제작 · 업로드 자동화`).replace(/^\d{2}\.\s*/, ''))}</h3>
+            <div class="pdf-stack">${snsPipelineHtml}</div>
+          </div>
+
+          <div class="pdf-subsection">
+            <h3 class="pdf-subsection-title">6-3. AI 자동화 에이전트가 반드시 지키는 5가지 안전 약속</h3>
+            <div class="pdf-promises-grid">${promisesHtml}</div>
+          </div>
+
+          ${autoData.master_prompt ? `
+            <div class="pdf-subsection pdf-channel-break">
+              <h3 class="pdf-subsection-title">6-4. 브랜드 전용 AI 마케팅 자동화 마스터 지침서</h3>
+              <p class="pdf-subsection-desc">아래 지침서를 복사해 <strong>어사이드AI · 피클(Pickle) · ChatGPT(프로젝트) · Gemini(Gem)</strong>에 저장해 두면 전담 AI 마케터가 완성됩니다.</p>
+              <pre class="pdf-prompt-box">${escapeHtml(autoData.master_prompt)}</pre>
+            </div>
+          ` : ''}
+
+          <footer class="pdf-colophon">
+            <div class="pdf-colophon-brand">MarketingMap Studio · 한국온라인마케팅연구원 주식회사</div>
+            <div class="pdf-colophon-meta">
+              대표자 이영현 | 사업자등록번호 444-87-02868 | 서울특별시 노원구 한글비석로 444, 212호(상계동)<br>
+              웹사이트: https://marketingmap.co.kr | 제휴·문의: inewscom100454@gmail.com | 발행일: ${escapeHtml(reportDate)}
+            </div>
+          </footer>
+        </section>
+      </div>
+    `;
+  }
+
   const btnDownloadPdf = document.getElementById('btn-download-pdf');
   if (btnDownloadPdf) {
     btnDownloadPdf.addEventListener('click', () => {
@@ -3573,13 +4248,19 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         return;
       }
 
-      const brandVal = (document.getElementById('input-brand')?.value || displayProjectName.textContent).trim();
-      const categoryVal = getResolvedCategory();
-      const ideaVal = (document.getElementById('input-idea')?.value || '').trim();
-      const strengthVal = (document.getElementById('input-strength')?.value || '').trim();
-      const targetVal = (document.getElementById('input-target')?.value || '').trim();
-      const concernVal = (document.getElementById('input-concern')?.value || '').trim();
-      const budgetVal = (document.getElementById('input-budget')?.value || '').trim();
+      const meta = {
+        brand: ((currentBlueprintMeta && currentBlueprintMeta.brand) || document.getElementById('input-brand')?.value || displayProjectName.textContent || '우리 브랜드').trim(),
+        category: ((currentBlueprintMeta && currentBlueprintMeta.category) || getResolvedCategory()).trim(),
+        idea: ((currentBlueprintMeta && currentBlueprintMeta.idea) || document.getElementById('input-idea')?.value || '').trim(),
+        region: ((currentBlueprintMeta && currentBlueprintMeta.region) || document.getElementById('input-region')?.value || '').trim(),
+        url: ((currentBlueprintMeta && currentBlueprintMeta.url) || document.getElementById('input-url')?.value || '').trim(),
+        strength: ((currentBlueprintMeta && currentBlueprintMeta.strength) || document.getElementById('input-strength')?.value || '').trim(),
+        weakness: ((currentBlueprintMeta && currentBlueprintMeta.weakness) || document.getElementById('input-weakness')?.value || '').trim(),
+        target: ((currentBlueprintMeta && currentBlueprintMeta.target) || document.getElementById('input-target')?.value || '').trim(),
+        concern: ((currentBlueprintMeta && currentBlueprintMeta.concern) || document.getElementById('input-concern')?.value || '').trim(),
+        budget: ((currentBlueprintMeta && currentBlueprintMeta.budget) || document.getElementById('input-budget')?.value || '').trim(),
+        generatedAt: (currentBlueprintMeta && currentBlueprintMeta.generatedAt) || new Date()
+      };
 
       let printContainer = document.getElementById('print-report-container');
       if (!printContainer) {
@@ -3588,97 +4269,35 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
         document.body.appendChild(printContainer);
       }
 
-      const bs = generatedData.brand_story || {};
-      const seo = generatedData.seo_marketing || {};
-      const aiSearch = generatedData.ai_search_strategy || {};
-      const sns = generatedData.sns_channels || generatedData.sitemap_ia || {};
-      const inf = generatedData.influencer_marketing || {};
+      printContainer.innerHTML = buildPrintReportHtml(generatedData, meta);
 
-      const storyHtml = (bs.sections || []).map(s => `
-        <div class="print-box" style="margin-bottom:8px; padding:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">
-          <div style="font-weight:700; color:#ea580c; font-size:10px;">${escapeHtml(s.heading)}</div>
-          <div style="font-weight:600; color:#111; font-size:9px; margin:2px 0 4px;">${escapeHtml(s.subheading)}</div>
-          <div style="font-size:8.5px; color:#334155; white-space:pre-line; line-height:1.45;">${escapeHtml(s.body)}</div>
-        </div>
-      `).join('');
+      const originalTitle = document.title;
+      const safeFileBrand = meta.brand.replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, '_').slice(0, 40) || 'MarketingMap';
+      document.title = `${safeFileBrand}_마케팅전략서_MarketingMap`;
 
-      const keywordsHtml = (seo.golden_keywords || []).map((kw, i) =>
-        `<span class="print-keyword-chip" style="display:inline-block; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:12px; padding:3px 9px; font-size:8.5px; margin:0 5px 5px 0;">TOP ${i + 1}. ${escapeHtml(kw)}</span>`
-      ).join('');
+      const restoreTitle = () => {
+        document.title = originalTitle;
+        window.removeEventListener('afterprint', restoreTitle);
+      };
+      window.addEventListener('afterprint', restoreTitle);
 
-      const adHtml = (seo.keyword_ad_strategy || []).map(ad => `
-        <div class="print-box" style="margin-bottom:6px; padding:7px; background:#fff7ed; border:1px solid #fed7aa; border-radius:6px;">
-          <div style="font-weight:700; color:#c2410c; font-size:9.5px;">${ad.rank}순위 · ${escapeHtml(ad.modelName)} (${escapeHtml(ad.platform)}) — ${escapeHtml(ad.budgetShare)}</div>
-          <div style="font-size:8.5px; color:#334155; margin-top:3px;">${escapeHtml(ad.reason)}</div>
-        </div>
-      `).join('');
+      const triggerPrint = () => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            window.print();
+            setTimeout(restoreTitle, 3000);
+          });
+        });
+      };
 
-      const aeoGeoHtml = [
-        ...(aiSearch.aeo_strategies || []).map(a => `<div style="margin-bottom:5px; font-size:8.5px;"><strong>[AEO 0${a.num}] ${escapeHtml(a.title)}</strong><br>${escapeHtml(a.copyText)}</div>`),
-        ...(aiSearch.geo_strategies || []).slice(0, 3).map(g => `<div style="margin-bottom:5px; font-size:8.5px;"><strong>[GEO 0${g.num}] ${escapeHtml(g.title)}</strong><br>${escapeHtml(g.copyText)}</div>`)
-      ].join('');
-
-      const infHtml = (inf.channels || []).map(ch => `
-        <div class="print-box" style="margin-bottom:7px; padding:7px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px;">
-          <div style="font-weight:700; color:#111; font-size:9.5px;">${escapeHtml(ch.title)} (${escapeHtml(ch.budgetTip)})</div>
-          <div style="font-size:8px; color:#334155; margin-top:3px;">${(ch.howToUse || []).map(x => '• ' + escapeHtml(x)).join('<br>')}</div>
-        </div>
-      `).join('');
-
-      printContainer.innerHTML = `
-        <div class="print-page cover-slide">
-          <div class="cover-title">${escapeHtml(brandVal)}</div>
-          <div class="cover-subtitle">${escapeHtml(categoryVal)} 맞춤 실전 마케팅 전략 리포트</div>
-          <div class="cover-divider"></div>
-          <div class="cover-slogan">" ${escapeHtml(bs.headline || (seo.meta_tags && seo.meta_tags.title) || '')} "</div>
-          <div class="cover-target">주력 상품: ${escapeHtml(ideaVal)}</div>
-          <div style="margin-top: 10px; font-size: 10px; color: #475569; line-height:1.6;">
-            강점·차별점: ${escapeHtml(strengthVal)}<br>
-            타겟 고객: ${escapeHtml(targetVal)}<br>
-            핵심 고민: ${escapeHtml(concernVal)} | 월 예산: ${escapeHtml(budgetVal)}
-          </div>
-          <div class="cover-meta">Designed by AI Assistant Audrey (이영현 교수 30년 실전 노하우 기반) / MarketingMap Studio</div>
-        </div>
-
-        <div class="print-page">
-          <div class="print-header">
-            <h4>01. 브랜드 스토리 (Brand Story)</h4>
-            <span>${escapeHtml(brandVal)} - Page 2</span>
-          </div>
-          <div class="print-body">${storyHtml}</div>
-          <div class="print-footer"><span>MarketingMap Studio</span><span>BRAND STORY</span></div>
-        </div>
-
-        <div class="print-page">
-          <div class="print-header">
-            <h4>02. 검색 포털 마케팅 전략</h4>
-            <span>${escapeHtml(brandVal)} - Page 3</span>
-          </div>
-          <div class="print-body">
-            <div style="font-weight:700; font-size:10px; margin-bottom:5px;">핵심 공략 키워드 TOP 10 (네이버 애즈 · 구글 애즈 확장 기준)</div>
-            <div>${keywordsHtml}</div>
-            <div style="font-weight:700; font-size:10px; margin:10px 0 5px;">네이버 플레이스 상위 노출 최적화</div>
-            ${(seo.place_optimization || []).map(p => `<div style="margin-bottom:5px; font-size:8.5px;"><strong>${escapeHtml(p.step)}. ${escapeHtml(p.title)}</strong> — ${escapeHtml(p.howTo)}</div>`).join('')}
-          </div>
-          <div class="print-footer"><span>MarketingMap Studio</span><span>SEARCH PORTAL</span></div>
-        </div>
-
-        <div class="print-page">
-          <div class="print-header">
-            <h4>03. AI 추천(AEO/GEO) &amp; 인플루언서 마케팅 전략</h4>
-            <span>${escapeHtml(brandVal)} - Page 4</span>
-          </div>
-          <div class="print-body">
-            <div style="font-weight:700; font-size:9.5px; margin-bottom:4px; color:#ea580c;">AI 추천 (AEO · GEO) 핵심 전략</div>
-            ${aeoGeoHtml}
-            <div style="font-weight:700; font-size:9.5px; margin:10px 0 4px; color:#ea580c;">인플루언서 마케팅 4대 채널 전략</div>
-            ${infHtml}
-          </div>
-          <div class="print-footer"><span>MarketingMap Studio</span><span>AI &amp; INFLUENCER</span></div>
-        </div>
-      `;
-
-      window.print();
+      if (document.fonts && document.fonts.ready) {
+        Promise.race([
+          document.fonts.ready,
+          new Promise(resolve => setTimeout(resolve, 350))
+        ]).then(triggerPrint);
+      } else {
+        triggerPrint();
+      }
     });
   }
 
@@ -4433,6 +5052,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     const inputUrl = document.getElementById('input-url');
     const inputIdea = document.getElementById('input-idea');
     const inputStrength = document.getElementById('input-strength');
+    const inputWeakness = document.getElementById('input-weakness');
     const inputRegion = document.getElementById('input-region');
     const inputTarget = document.getElementById('input-target');
     const inputConcern = document.getElementById('input-concern');
@@ -4443,6 +5063,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     if (item.category) setCategoryToForm(item.category);
     if (inputIdea) inputIdea.value = item.idea || '';
     if (inputStrength) inputStrength.value = item.strength || '';
+    if (inputWeakness) inputWeakness.value = item.weakness || '';
     if (inputRegion) inputRegion.value = item.region || '';
     if (inputTarget) inputTarget.value = item.target || '';
     if (inputConcern) inputConcern.value = item.concern || item.revenue || '';
@@ -4460,6 +5081,7 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     renderBlueprint(item.data, item.brand, item.category, item.idea, item.region, item.target, {
       url: item.url,
       strength: item.strength,
+      weakness: item.weakness || '',
       concern: item.concern || item.revenue,
       budget: item.budget || '월 50만원 이하'
     });
@@ -4548,6 +5170,9 @@ HTML 태그는 포함하지 말고 친절하고 전문성 있게 한국어로 �
     }
   });
   updateArchiveBadge();
+  if (window.location.hash === '#pricing') {
+    openOverlay('pricing');
+  }
 
   // --- Unified Auth Modal Tab & Multi-Step Signup Flow (MarketingMap) ---
   const tabLogin = document.getElementById('tab-login');
